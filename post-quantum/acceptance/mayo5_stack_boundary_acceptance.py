@@ -50,6 +50,14 @@ def pe_stack_info(path):
 def run_binary(command, cwd, env, log_dir, label, timeout, input_text=None):
     started = time.monotonic()
     input_bytes = input_text.encode("utf-8") if input_text is not None else None
+    previous_error_mode = None
+    kernel32 = None
+    if os.name == "nt":
+        import ctypes
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel32.SetErrorMode.argtypes = [ctypes.c_uint]
+        kernel32.SetErrorMode.restype = ctypes.c_uint
+        previous_error_mode = kernel32.SetErrorMode(0x0001 | 0x8000)
     try:
         p = subprocess.run(command, cwd=cwd, env=env, input=input_bytes,
                            capture_output=True, timeout=timeout)
@@ -57,13 +65,21 @@ def run_binary(command, cwd, env, log_dir, label, timeout, input_text=None):
     except subprocess.TimeoutExpired as e:
         stdout_bytes, stderr_bytes = e.stdout or b"", e.stderr or b""
         rc, timed = None, True
+    finally:
+        if kernel32 is not None and previous_error_mode is not None:
+            kernel32.SetErrorMode(previous_error_mode)
     stdout = stdout_bytes.decode("utf-8", "replace")
     stderr = stderr_bytes.decode("utf-8", "replace")
     elapsed = round(time.monotonic() - started, 3)
     (log_dir / f"{label}.stdout.txt").write_text(stdout, encoding="utf-8")
     (log_dir / f"{label}.stderr.txt").write_text(stderr, encoding="utf-8")
+    exit_hex = f"0x{rc & 0xffffffff:08X}" if rc is not None else None
+    failure_kind = "WINDOWS_DLL_NOT_FOUND" if exit_hex == "0xC0000135" else None
+    if failure_kind:
+        stderr += "\nWindows Loader: STATUS_DLL_NOT_FOUND (0xC0000135); see captured process exit status."
+        (log_dir / f"{label}.stderr.txt").write_text(stderr, encoding="utf-8")
     return {"command": command, "exit_code": rc,
-            "exit_code_hex": f"0x{rc & 0xffffffff:08X}" if rc is not None else None,
+            "exit_code_hex": exit_hex, "failure_kind": failure_kind,
             "timed_out": timed, "elapsed_seconds": elapsed,
             "stdout_log": f"{label}.stdout.txt", "stderr_log": f"{label}.stderr.txt",
             "stdout": stdout[-4000:], "stderr": stderr[-4000:],
