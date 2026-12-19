@@ -1,0 +1,76 @@
+= Windows Post-Quantum OpenSSH (WPQ-OpenSSH)
+:toclevels: 3
+:sectnums:
+
+Windows Post-Quantum OpenSSH (WPQ-OpenSSH) is a fork of PowerShell's Windows-native OpenSSH fork, with a post-quantum (PQ) feature inflow from the upstream Open Quantum Safe (OQS) OpenSSH repository.
+
+
+== Repository lineage
+
+[cols="1,3"]
+|===
+|Role |Repository and relationship
+
+|Original OpenSSH project
+|https://github.com/openssh/openssh-portable[openssh/openssh-portable] - the Portable OpenSSH project and upstream source lineage.
+
+|Windows platform source
+|https://github.com/PowerShell/openssh-portable[PowerShell/openssh-portable], branch `latestw_all`. This is the Windows-specific source baseline used by this checkout. The PowerShell project is itself based on Portable OpenSSH.
+
+|This fork
+|https://github.com/vayshya/WPQ-OpenSSH[vayshya/WPQ-OpenSSH] - the Windows-native fork of PowerShell's OpenSSH portable source, with downstream integration of the PQ implementation from Open Quantum Safe OpenSSH.
+
+|OQS upstream source
+|https://github.com/open-quantum-safe/openssh[open-quantum-safe/openssh], branch `OQS-v10`. This is the upstream repository from which the PQ feature is integrated into WPQ-OpenSSH; it is not the Windows platform parent.
+
+|Related Windows project
+|https://github.com/PowerShell/Win32-OpenSSH[PowerShell/Win32-OpenSSH] - the related Win32-OpenSSH project and release/documentation repository. Its project documentation directs active Windows source development to `PowerShell/openssh-portable`.
+|===
+
+== Windows-specific source additions
+
+The following directories contain Windows-specific source code and tests that are not present in the corresponding areas of ordinary Portable OpenSSH.
+
+[cols="1,3"]
+|===
+|Directory |Contents and purpose
+
+|`contrib/win32/`
+|The Windows platform implementation and its supporting files. It contains the Visual Studio projects and Windows build helpers, packaging and installation definitions, Win32 compatibility code, and Windows-specific tools. This is the main Windows platform layer maintained by PowerShell OpenSSH.
+
+|`regress/pesterTests/`
+|Windows integration and functional tests written for PowerShell and Pester. The suite exercises Windows-specific OpenSSH behavior such as service and shell-host operation, configuration, authentication, file permissions, event and file logging, port forwarding, SFTP/SCP, installation and uninstallation.
+
+|`regress/unittests/win32compat/`
+|Unit tests for the Win32 compatibility layer, covering Windows implementations of directory and file operations, sockets, signals, strings and related compatibility functions.
+|===
+== Post-quantum feature
+
+The PQ feature is located in the `post-quantum/` directory.
+
+== README source provenance and synchronization
+
+Project-authored documentation is maintained separately from verbatim upstream README snapshots.
+
+[cols="1,2,2"]
+|===
+|Local files |Source repository and branch |Role
+
+|README.adoc
+|This Windows Post-Quantum OpenSSH (WPQ-OpenSSH) repository
+|Project overview and authoritative description of this fork.
+
+|README-powershell-original; README.dns-powershell-original; README-powershell-original.md; README.platform-powershell-original; README.privsep-powershell-original
+|PowerShell/openssh-portable; remote upstream; branch latestw_all
+|Verbatim README variants from the Windows platform source. The -powershell-original suffix identifies provenance.
+
+|post-quantum/README.adoc
+|This Windows Post-Quantum OpenSSH (WPQ-OpenSSH) repository
+|README describing the post-quantum feature implemented in this directory.
+
+|post-quantum/README-oqs-original; README.dns-oqs-original; README-oqs-original.md; README.original-oqs-original.md; README.platform-oqs-original; README.privsep-oqs-original; README.tun-oqs-original
+|open-quantum-safe/openssh; remote oqs-upstream; branch OQS-v10
+|Verbatim README variants from the separate PQ reference source. The -oqs-original suffix identifies provenance.
+|===
+
+\n

@@ -766,6 +766,26 @@ kex_free_newkeys(struct newkeys *newkeys)
 }
 
 void
+kex_reset_keys(struct kex *kex) {
+#ifdef OPENSSL_HAS_ECC
+	EC_KEY_free(kex->ec_client_key);
+	kex->ec_client_key = NULL;
+	kex->ec_group = NULL;
+#endif
+	if (kex->oqs_client_key != NULL)
+		freezero(kex->oqs_client_key, kex->oqs_client_key_size);
+	kex->oqs_client_key = NULL;
+	kex->oqs_client_key_size = 0;
+#ifndef USE_ECDH_X25519
+	explicit_bzero(kex->c25519_client_key, sizeof(kex->c25519_client_key));
+#endif
+	explicit_bzero(kex->sntrup761_client_key,
+	    sizeof(kex->sntrup761_client_key));
+	explicit_bzero(kex->mlkem768_client_key,
+	    sizeof(kex->mlkem768_client_key));
+}
+
+void
 kex_free(struct kex *kex)
 {
 	u_int mode;
@@ -777,6 +797,7 @@ kex_free(struct kex *kex)
 	DH_free(kex->dh);
 	EC_KEY_free(kex->ec_client_key);
 #endif /* WITH_OPENSSL */
+	kex_reset_keys(kex);
 	for (mode = 0; mode < MODE_MAX; mode++) {
 		kex_free_newkeys(kex->newkeys[mode]);
 		kex->newkeys[mode] = NULL;

@@ -59,6 +59,47 @@
 #define	KEX_SNTRUP761X25519_SHA512_OLD	"sntrup761x25519-sha512@openssh.com"
 #define	KEX_MLKEM768X25519_SHA256	"mlkem768x25519-sha256"
 #define	KEX_MLKEM768NISTP256_SHA256	"mlkem768nistp256-sha256"
+///// OQS_TEMPLATE_FRAGMENT_DEFINE_KEX_PRETTY_NAMES_START
+#define	KEX_FRODOKEM_640_AES_SHA256	"frodokem-640-aes-sha256"
+#define	KEX_FRODOKEM_640_AES_X25519_SHA256	"x25519-frodokem-640-aesr2-sha256@openquantumsafe.org"
+#define	KEX_FRODOKEM_976_AES_SHA384	"frodokem-976-aes-sha384"
+#define	KEX_FRODOKEM_1344_AES_SHA512	"frodokem-1344-aes-sha512"
+#define	KEX_FRODOKEM_640_SHAKE_SHA256	"frodokem-640-shake-sha256"
+#define	KEX_FRODOKEM_640_SHAKE_X25519_SHA256	"x25519-frodokem-640-shaker2-sha256@openquantumsafe.org"
+#define	KEX_FRODOKEM_976_SHAKE_SHA384	"frodokem-976-shake-sha384"
+#define	KEX_FRODOKEM_1344_SHAKE_SHA512	"frodokem-1344-shake-sha512"
+#define	KEX_KYBER_512_SHA256	"kyber-512-sha256"
+#define	KEX_KYBER_512_X25519_SHA256	"x25519-kyber-512r3-sha256-d00@amazon.com"
+#define	KEX_KYBER_768_SHA384	"kyber-768-sha384"
+#define	KEX_KYBER_1024_SHA512	"kyber-1024-sha512"
+#define	KEX_BIKE_L1_SHA512	"bike-l1-sha512"
+#define	KEX_BIKE_L1_X25519_SHA512	"x25519-bike-l1r4-sha512@openquantumsafe.org"
+#define	KEX_BIKE_L3_SHA512	"bike-l3-sha512"
+#define	KEX_BIKE_L5_SHA512	"bike-l5-sha512"
+#define	KEX_ML_KEM_512_SHA256	"mlkem512-sha256"
+#define	KEX_ML_KEM_512_X25519_SHA256	"x25519-ml-kem-512-sha256@openquantumsafe.org"
+#define	KEX_ML_KEM_768_SHA256	"mlkem768-sha256"
+#define	KEX_ML_KEM_1024_SHA384	"mlkem1024-sha384"
+#define	KEX_NTRUPRIME_SNTRUP761_SHA512	"sntrup761-sha512"
+#ifdef WITH_OPENSSL
+#ifdef OPENSSL_HAS_ECC
+#define	KEX_FRODOKEM_640_AES_ECDH_NISTP256_SHA256	"ecdh-nistp256-frodokem-640-aesr2-sha256@openquantumsafe.org"
+#define	KEX_FRODOKEM_976_AES_ECDH_NISTP384_SHA384	"ecdh-nistp384-frodokem-976-aesr2-sha384@openquantumsafe.org"
+#define	KEX_FRODOKEM_1344_AES_ECDH_NISTP521_SHA512	"ecdh-nistp521-frodokem-1344-aesr2-sha512@openquantumsafe.org"
+#define	KEX_FRODOKEM_640_SHAKE_ECDH_NISTP256_SHA256	"ecdh-nistp256-frodokem-640-shaker2-sha256@openquantumsafe.org"
+#define	KEX_FRODOKEM_976_SHAKE_ECDH_NISTP384_SHA384	"ecdh-nistp384-frodokem-976-shaker2-sha384@openquantumsafe.org"
+#define	KEX_FRODOKEM_1344_SHAKE_ECDH_NISTP521_SHA512	"ecdh-nistp521-frodokem-1344-shaker2-sha512@openquantumsafe.org"
+#define	KEX_KYBER_512_ECDH_NISTP256_SHA256	"ecdh-nistp256-kyber-512r3-sha256-d00@openquantumsafe.org"
+#define	KEX_KYBER_768_ECDH_NISTP384_SHA384	"ecdh-nistp384-kyber-768r3-sha384-d00@openquantumsafe.org"
+#define	KEX_KYBER_1024_ECDH_NISTP521_SHA512	"ecdh-nistp521-kyber-1024r3-sha512-d00@openquantumsafe.org"
+#define	KEX_BIKE_L1_ECDH_NISTP256_SHA512	"ecdh-nistp256-bike-l1r4-sha512@openquantumsafe.org"
+#define	KEX_BIKE_L3_ECDH_NISTP384_SHA512	"ecdh-nistp384-bike-l3r4-sha512@openquantumsafe.org"
+#define	KEX_BIKE_L5_ECDH_NISTP521_SHA512	"ecdh-nistp521-bike-l5r4-sha512@openquantumsafe.org"
+#define	KEX_ML_KEM_512_ECDH_NISTP256_SHA256	"ecdh-nistp256-ml-kem-512-sha256@openquantumsafe.org"
+#define	KEX_ML_KEM_1024_ECDH_NISTP384_SHA384	"mlkem1024nistp384-sha384"
+#endif /* OPENSSL_HAS_ECC */
+#endif /* WITH_OPENSSL */
+///// OQS_TEMPLATE_FRAGMENT_DEFINE_KEX_PRETTY_NAMES_END
 
 #define COMP_NONE	0
 #define COMP_DELAYED	2
@@ -98,6 +139,47 @@ enum kex_exchange {
 	KEX_KEM_SNTRUP761X25519_SHA512,
 	KEX_KEM_MLKEM768X25519_SHA256,
 	KEX_KEM_MLKEM768ECDH_SHA256,
+///// OQS_TEMPLATE_FRAGMENT_ADD_KEX_ENUMS_START
+	KEX_KEM_FRODOKEM_640_AES_SHA256,
+	KEX_KEM_FRODOKEM_640_AES_X25519_SHA256,
+	KEX_KEM_FRODOKEM_976_AES_SHA384,
+	KEX_KEM_FRODOKEM_1344_AES_SHA512,
+	KEX_KEM_FRODOKEM_640_SHAKE_SHA256,
+	KEX_KEM_FRODOKEM_640_SHAKE_X25519_SHA256,
+	KEX_KEM_FRODOKEM_976_SHAKE_SHA384,
+	KEX_KEM_FRODOKEM_1344_SHAKE_SHA512,
+	KEX_KEM_KYBER_512_SHA256,
+	KEX_KEM_KYBER_512_X25519_SHA256,
+	KEX_KEM_KYBER_768_SHA384,
+	KEX_KEM_KYBER_1024_SHA512,
+	KEX_KEM_BIKE_L1_SHA512,
+	KEX_KEM_BIKE_L1_X25519_SHA512,
+	KEX_KEM_BIKE_L3_SHA512,
+	KEX_KEM_BIKE_L5_SHA512,
+	KEX_KEM_ML_KEM_512_SHA256,
+	KEX_KEM_ML_KEM_512_X25519_SHA256,
+	KEX_KEM_ML_KEM_768_SHA256,
+	KEX_KEM_ML_KEM_1024_SHA384,
+	KEX_KEM_NTRUPRIME_SNTRUP761_SHA512,
+#ifdef WITH_OPENSSL
+#ifdef OPENSSL_HAS_ECC
+	KEX_KEM_FRODOKEM_640_AES_ECDH_NISTP256_SHA256,
+	KEX_KEM_FRODOKEM_976_AES_ECDH_NISTP384_SHA384,
+	KEX_KEM_FRODOKEM_1344_AES_ECDH_NISTP521_SHA512,
+	KEX_KEM_FRODOKEM_640_SHAKE_ECDH_NISTP256_SHA256,
+	KEX_KEM_FRODOKEM_976_SHAKE_ECDH_NISTP384_SHA384,
+	KEX_KEM_FRODOKEM_1344_SHAKE_ECDH_NISTP521_SHA512,
+	KEX_KEM_KYBER_512_ECDH_NISTP256_SHA256,
+	KEX_KEM_KYBER_768_ECDH_NISTP384_SHA384,
+	KEX_KEM_KYBER_1024_ECDH_NISTP521_SHA512,
+	KEX_KEM_BIKE_L1_ECDH_NISTP256_SHA512,
+	KEX_KEM_BIKE_L3_ECDH_NISTP384_SHA512,
+	KEX_KEM_BIKE_L5_ECDH_NISTP521_SHA512,
+	KEX_KEM_ML_KEM_512_ECDH_NISTP256_SHA256,
+	KEX_KEM_ML_KEM_1024_ECDH_NISTP384_SHA384,
+#endif /* OPENSSL_HAS_ECC */
+#endif /* WITH_OPENSSL */
+///// OQS_TEMPLATE_FRAGMENT_ADD_KEX_ENUMS_END
 	KEX_MAX
 };
 
@@ -186,6 +268,8 @@ struct kex {
 	u_char c25519_client_pubkey[CURVE25519_SIZE]; /* 25519 */
 	u_char sntrup761_client_key[crypto_kem_sntrup761_SECRETKEYBYTES]; /* KEM */
 	u_char mlkem768_client_key[crypto_kem_mlkem768_SECRETKEYBYTES]; /* KEM */
+	u_char* oqs_client_key; /* OQS KEM key */
+	size_t oqs_client_key_size; /* size of OQS KEM key */
 	struct sshbuf *client_pub;
 };
 
@@ -222,6 +306,7 @@ int	 kex_input_kexinit(int, uint32_t, struct ssh *);
 int	 kex_input_ext_info(int, uint32_t, struct ssh *);
 int	 kex_protocol_error(int, uint32_t, struct ssh *);
 int	 kex_derive_keys(struct ssh *, u_char *, u_int, const struct sshbuf *);
+void	 kex_reset_keys(struct kex *);
 int	 kex_send_newkeys(struct ssh *);
 int	 kex_start_rekex(struct ssh *);
 int	 kex_server_update_ext_info(struct ssh *);
@@ -254,15 +339,166 @@ int	 kex_c25519_dec(struct kex *, const struct sshbuf *, struct sshbuf **);
 
 int	 kex_kem_sntrup761x25519_keypair(struct kex *);
 int	 kex_kem_sntrup761x25519_enc(struct kex *, const struct sshbuf *,
-    struct sshbuf **, struct sshbuf **);
+	struct sshbuf **, struct sshbuf **);
 int	 kex_kem_sntrup761x25519_dec(struct kex *, const struct sshbuf *,
-    struct sshbuf **);
+	struct sshbuf **);
 
 int	 kex_kem_mlkem768x25519_keypair(struct kex *);
 int	 kex_kem_mlkem768x25519_enc(struct kex *, const struct sshbuf *,
-    struct sshbuf **, struct sshbuf **);
+	struct sshbuf **, struct sshbuf **);
 int	 kex_kem_mlkem768x25519_dec(struct kex *, const struct sshbuf *,
-    struct sshbuf **);
+	struct sshbuf **);
+
+///// OQS_TEMPLATE_FRAGMENT_DECLARE_KEX_PROTOTYPES_START
+/* frodokem_640_aes prototypes */
+int	 kex_kem_frodokem_640_aes_keypair(struct kex *);
+int	 kex_kem_frodokem_640_aes_enc(struct kex *, const struct sshbuf *, struct sshbuf **, struct sshbuf **);
+int	 kex_kem_frodokem_640_aes_dec(struct kex *, const struct sshbuf *, struct sshbuf **);
+/* frodokem_640_aes_x25519 prototypes */
+int	 kex_kem_frodokem_640_aes_x25519_keypair(struct kex *);
+int	 kex_kem_frodokem_640_aes_x25519_enc(struct kex *, const struct sshbuf *, struct sshbuf **, struct sshbuf **);
+int	 kex_kem_frodokem_640_aes_x25519_dec(struct kex *, const struct sshbuf *, struct sshbuf **);
+/* frodokem_976_aes prototypes */
+int	 kex_kem_frodokem_976_aes_keypair(struct kex *);
+int	 kex_kem_frodokem_976_aes_enc(struct kex *, const struct sshbuf *, struct sshbuf **, struct sshbuf **);
+int	 kex_kem_frodokem_976_aes_dec(struct kex *, const struct sshbuf *, struct sshbuf **);
+/* frodokem_1344_aes prototypes */
+int	 kex_kem_frodokem_1344_aes_keypair(struct kex *);
+int	 kex_kem_frodokem_1344_aes_enc(struct kex *, const struct sshbuf *, struct sshbuf **, struct sshbuf **);
+int	 kex_kem_frodokem_1344_aes_dec(struct kex *, const struct sshbuf *, struct sshbuf **);
+/* frodokem_640_shake prototypes */
+int	 kex_kem_frodokem_640_shake_keypair(struct kex *);
+int	 kex_kem_frodokem_640_shake_enc(struct kex *, const struct sshbuf *, struct sshbuf **, struct sshbuf **);
+int	 kex_kem_frodokem_640_shake_dec(struct kex *, const struct sshbuf *, struct sshbuf **);
+/* frodokem_640_shake_x25519 prototypes */
+int	 kex_kem_frodokem_640_shake_x25519_keypair(struct kex *);
+int	 kex_kem_frodokem_640_shake_x25519_enc(struct kex *, const struct sshbuf *, struct sshbuf **, struct sshbuf **);
+int	 kex_kem_frodokem_640_shake_x25519_dec(struct kex *, const struct sshbuf *, struct sshbuf **);
+/* frodokem_976_shake prototypes */
+int	 kex_kem_frodokem_976_shake_keypair(struct kex *);
+int	 kex_kem_frodokem_976_shake_enc(struct kex *, const struct sshbuf *, struct sshbuf **, struct sshbuf **);
+int	 kex_kem_frodokem_976_shake_dec(struct kex *, const struct sshbuf *, struct sshbuf **);
+/* frodokem_1344_shake prototypes */
+int	 kex_kem_frodokem_1344_shake_keypair(struct kex *);
+int	 kex_kem_frodokem_1344_shake_enc(struct kex *, const struct sshbuf *, struct sshbuf **, struct sshbuf **);
+int	 kex_kem_frodokem_1344_shake_dec(struct kex *, const struct sshbuf *, struct sshbuf **);
+/* kyber_512 prototypes */
+int	 kex_kem_kyber_512_keypair(struct kex *);
+int	 kex_kem_kyber_512_enc(struct kex *, const struct sshbuf *, struct sshbuf **, struct sshbuf **);
+int	 kex_kem_kyber_512_dec(struct kex *, const struct sshbuf *, struct sshbuf **);
+/* kyber_512_x25519 prototypes */
+int	 kex_kem_kyber_512_x25519_keypair(struct kex *);
+int	 kex_kem_kyber_512_x25519_enc(struct kex *, const struct sshbuf *, struct sshbuf **, struct sshbuf **);
+int	 kex_kem_kyber_512_x25519_dec(struct kex *, const struct sshbuf *, struct sshbuf **);
+/* kyber_768 prototypes */
+int	 kex_kem_kyber_768_keypair(struct kex *);
+int	 kex_kem_kyber_768_enc(struct kex *, const struct sshbuf *, struct sshbuf **, struct sshbuf **);
+int	 kex_kem_kyber_768_dec(struct kex *, const struct sshbuf *, struct sshbuf **);
+/* kyber_1024 prototypes */
+int	 kex_kem_kyber_1024_keypair(struct kex *);
+int	 kex_kem_kyber_1024_enc(struct kex *, const struct sshbuf *, struct sshbuf **, struct sshbuf **);
+int	 kex_kem_kyber_1024_dec(struct kex *, const struct sshbuf *, struct sshbuf **);
+/* bike_l1 prototypes */
+int	 kex_kem_bike_l1_keypair(struct kex *);
+int	 kex_kem_bike_l1_enc(struct kex *, const struct sshbuf *, struct sshbuf **, struct sshbuf **);
+int	 kex_kem_bike_l1_dec(struct kex *, const struct sshbuf *, struct sshbuf **);
+/* bike_l1_x25519 prototypes */
+int	 kex_kem_bike_l1_x25519_keypair(struct kex *);
+int	 kex_kem_bike_l1_x25519_enc(struct kex *, const struct sshbuf *, struct sshbuf **, struct sshbuf **);
+int	 kex_kem_bike_l1_x25519_dec(struct kex *, const struct sshbuf *, struct sshbuf **);
+/* bike_l3 prototypes */
+int	 kex_kem_bike_l3_keypair(struct kex *);
+int	 kex_kem_bike_l3_enc(struct kex *, const struct sshbuf *, struct sshbuf **, struct sshbuf **);
+int	 kex_kem_bike_l3_dec(struct kex *, const struct sshbuf *, struct sshbuf **);
+/* bike_l5 prototypes */
+int	 kex_kem_bike_l5_keypair(struct kex *);
+int	 kex_kem_bike_l5_enc(struct kex *, const struct sshbuf *, struct sshbuf **, struct sshbuf **);
+int	 kex_kem_bike_l5_dec(struct kex *, const struct sshbuf *, struct sshbuf **);
+/* ml_kem_512 prototypes */
+int	 kex_kem_ml_kem_512_keypair(struct kex *);
+int	 kex_kem_ml_kem_512_enc(struct kex *, const struct sshbuf *, struct sshbuf **, struct sshbuf **);
+int	 kex_kem_ml_kem_512_dec(struct kex *, const struct sshbuf *, struct sshbuf **);
+/* ml_kem_512_x25519 prototypes */
+int	 kex_kem_ml_kem_512_x25519_keypair(struct kex *);
+int	 kex_kem_ml_kem_512_x25519_enc(struct kex *, const struct sshbuf *, struct sshbuf **, struct sshbuf **);
+int	 kex_kem_ml_kem_512_x25519_dec(struct kex *, const struct sshbuf *, struct sshbuf **);
+/* ml_kem_768 prototypes */
+int	 kex_kem_ml_kem_768_keypair(struct kex *);
+int	 kex_kem_ml_kem_768_enc(struct kex *, const struct sshbuf *, struct sshbuf **, struct sshbuf **);
+int	 kex_kem_ml_kem_768_dec(struct kex *, const struct sshbuf *, struct sshbuf **);
+/* ml_kem_1024 prototypes */
+int	 kex_kem_ml_kem_1024_keypair(struct kex *);
+int	 kex_kem_ml_kem_1024_enc(struct kex *, const struct sshbuf *, struct sshbuf **, struct sshbuf **);
+int	 kex_kem_ml_kem_1024_dec(struct kex *, const struct sshbuf *, struct sshbuf **);
+/* ntruprime_sntrup761 prototypes */
+int	 kex_kem_ntruprime_sntrup761_keypair(struct kex *);
+int	 kex_kem_ntruprime_sntrup761_enc(struct kex *, const struct sshbuf *, struct sshbuf **, struct sshbuf **);
+int	 kex_kem_ntruprime_sntrup761_dec(struct kex *, const struct sshbuf *, struct sshbuf **);
+#ifdef WITH_OPENSSL
+#ifdef OPENSSL_HAS_ECC
+/* frodokem_640_aes_nistp256 prototypes */
+int	 kex_kem_frodokem_640_aes_ecdh_nistp256_keypair(struct kex *);
+int	 kex_kem_frodokem_640_aes_ecdh_nistp256_enc(struct kex *, const struct sshbuf *, struct sshbuf **, struct sshbuf **);
+int	 kex_kem_frodokem_640_aes_ecdh_nistp256_dec(struct kex *, const struct sshbuf *, struct sshbuf **);
+/* frodokem_976_aes_nistp384 prototypes */
+int	 kex_kem_frodokem_976_aes_ecdh_nistp384_keypair(struct kex *);
+int	 kex_kem_frodokem_976_aes_ecdh_nistp384_enc(struct kex *, const struct sshbuf *, struct sshbuf **, struct sshbuf **);
+int	 kex_kem_frodokem_976_aes_ecdh_nistp384_dec(struct kex *, const struct sshbuf *, struct sshbuf **);
+/* frodokem_1344_aes_nistp521 prototypes */
+int	 kex_kem_frodokem_1344_aes_ecdh_nistp521_keypair(struct kex *);
+int	 kex_kem_frodokem_1344_aes_ecdh_nistp521_enc(struct kex *, const struct sshbuf *, struct sshbuf **, struct sshbuf **);
+int	 kex_kem_frodokem_1344_aes_ecdh_nistp521_dec(struct kex *, const struct sshbuf *, struct sshbuf **);
+/* frodokem_640_shake_nistp256 prototypes */
+int	 kex_kem_frodokem_640_shake_ecdh_nistp256_keypair(struct kex *);
+int	 kex_kem_frodokem_640_shake_ecdh_nistp256_enc(struct kex *, const struct sshbuf *, struct sshbuf **, struct sshbuf **);
+int	 kex_kem_frodokem_640_shake_ecdh_nistp256_dec(struct kex *, const struct sshbuf *, struct sshbuf **);
+/* frodokem_976_shake_nistp384 prototypes */
+int	 kex_kem_frodokem_976_shake_ecdh_nistp384_keypair(struct kex *);
+int	 kex_kem_frodokem_976_shake_ecdh_nistp384_enc(struct kex *, const struct sshbuf *, struct sshbuf **, struct sshbuf **);
+int	 kex_kem_frodokem_976_shake_ecdh_nistp384_dec(struct kex *, const struct sshbuf *, struct sshbuf **);
+/* frodokem_1344_shake_nistp521 prototypes */
+int	 kex_kem_frodokem_1344_shake_ecdh_nistp521_keypair(struct kex *);
+int	 kex_kem_frodokem_1344_shake_ecdh_nistp521_enc(struct kex *, const struct sshbuf *, struct sshbuf **, struct sshbuf **);
+int	 kex_kem_frodokem_1344_shake_ecdh_nistp521_dec(struct kex *, const struct sshbuf *, struct sshbuf **);
+/* kyber_512_nistp256 prototypes */
+int	 kex_kem_kyber_512_ecdh_nistp256_keypair(struct kex *);
+int	 kex_kem_kyber_512_ecdh_nistp256_enc(struct kex *, const struct sshbuf *, struct sshbuf **, struct sshbuf **);
+int	 kex_kem_kyber_512_ecdh_nistp256_dec(struct kex *, const struct sshbuf *, struct sshbuf **);
+/* kyber_768_nistp384 prototypes */
+int	 kex_kem_kyber_768_ecdh_nistp384_keypair(struct kex *);
+int	 kex_kem_kyber_768_ecdh_nistp384_enc(struct kex *, const struct sshbuf *, struct sshbuf **, struct sshbuf **);
+int	 kex_kem_kyber_768_ecdh_nistp384_dec(struct kex *, const struct sshbuf *, struct sshbuf **);
+/* kyber_1024_nistp521 prototypes */
+int	 kex_kem_kyber_1024_ecdh_nistp521_keypair(struct kex *);
+int	 kex_kem_kyber_1024_ecdh_nistp521_enc(struct kex *, const struct sshbuf *, struct sshbuf **, struct sshbuf **);
+int	 kex_kem_kyber_1024_ecdh_nistp521_dec(struct kex *, const struct sshbuf *, struct sshbuf **);
+/* bike_l1_nistp256 prototypes */
+int	 kex_kem_bike_l1_ecdh_nistp256_keypair(struct kex *);
+int	 kex_kem_bike_l1_ecdh_nistp256_enc(struct kex *, const struct sshbuf *, struct sshbuf **, struct sshbuf **);
+int	 kex_kem_bike_l1_ecdh_nistp256_dec(struct kex *, const struct sshbuf *, struct sshbuf **);
+/* bike_l3_nistp384 prototypes */
+int	 kex_kem_bike_l3_ecdh_nistp384_keypair(struct kex *);
+int	 kex_kem_bike_l3_ecdh_nistp384_enc(struct kex *, const struct sshbuf *, struct sshbuf **, struct sshbuf **);
+int	 kex_kem_bike_l3_ecdh_nistp384_dec(struct kex *, const struct sshbuf *, struct sshbuf **);
+/* bike_l5_nistp521 prototypes */
+int	 kex_kem_bike_l5_ecdh_nistp521_keypair(struct kex *);
+int	 kex_kem_bike_l5_ecdh_nistp521_enc(struct kex *, const struct sshbuf *, struct sshbuf **, struct sshbuf **);
+int	 kex_kem_bike_l5_ecdh_nistp521_dec(struct kex *, const struct sshbuf *, struct sshbuf **);
+/* ml_kem_512_nistp256 prototypes */
+int	 kex_kem_ml_kem_512_ecdh_nistp256_keypair(struct kex *);
+int	 kex_kem_ml_kem_512_ecdh_nistp256_enc(struct kex *, const struct sshbuf *, struct sshbuf **, struct sshbuf **);
+int	 kex_kem_ml_kem_512_ecdh_nistp256_dec(struct kex *, const struct sshbuf *, struct sshbuf **);
+/* ml_kem_768_nistp256 prototypes */
+int	 kex_kem_ml_kem_768_ecdh_nistp256_keypair(struct kex *);
+int	 kex_kem_ml_kem_768_ecdh_nistp256_enc(struct kex *, const struct sshbuf *, struct sshbuf **, struct sshbuf **);
+int	 kex_kem_ml_kem_768_ecdh_nistp256_dec(struct kex *, const struct sshbuf *, struct sshbuf **);
+/* ml_kem_1024_nistp384 prototypes */
+int	 kex_kem_ml_kem_1024_ecdh_nistp384_keypair(struct kex *);
+int	 kex_kem_ml_kem_1024_ecdh_nistp384_enc(struct kex *, const struct sshbuf *, struct sshbuf **, struct sshbuf **);
+int	 kex_kem_ml_kem_1024_ecdh_nistp384_dec(struct kex *, const struct sshbuf *, struct sshbuf **);
+#endif /* OPENSSL_HAS_ECC */
+#endif /* WITH_OPENSSL */
+///// OQS_TEMPLATE_FRAGMENT_DECLARE_KEX_PROTOTYPES_END
 
 int	 kex_kem_mlkem768ecdh_keypair(struct kex *);
 int	 kex_kem_mlkem768ecdh_enc(struct kex *, const struct sshbuf *,

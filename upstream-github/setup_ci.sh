@@ -3,6 +3,9 @@
 config="$1"
 target="$2"
 
+config="$1"
+target="$2"
+
 PACKAGES="tmux"
 
 echo Running as:

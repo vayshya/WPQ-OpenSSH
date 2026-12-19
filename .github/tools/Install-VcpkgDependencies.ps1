@@ -15,7 +15,8 @@
     - Runs `vcpkg install` from contrib/win32/openssh against the manifest,
       using --overlay-triplets=.\vcpkg_triplets and
       --overlay-ports=.\vcpkg_overlay_ports.
-    - Verifies that vcpkg_installed/<triplet>/bin/libcrypto.dll was produced.
+    - Verifies libcrypto.dll in each <arch>-custom triplet.
+    - Builds liboqs separately with ClangCL in x64-clang.
 
     Output is consumed by OpenSSHBuildHelper.psm1 which reads from
     contrib\win32\openssh\vcpkg_installed\<triplet>-custom\<triplet>-custom\bin\.
@@ -123,6 +124,7 @@ $result = @{
     VcpkgRoot = $null
     VcpkgExecutable = $null
     TripletsInstalled = @()
+    OqsInstalled = $false
     InstalledPath = $installedDir
     VersionCheckPassed = $null
     Errors = @()
@@ -201,7 +203,7 @@ try {
         $result.Errors += $msg
         Write-Host "  ✗ $msg" -ForegroundColor Red
         $result.Message = 'vcpkg clone not found.'
-        return $result
+        throw $result.Message
     }
     $result.VcpkgRoot = $resolvedRoot
     Write-Host "  ✓ vcpkg root: $resolvedRoot" -ForegroundColor Green
@@ -218,7 +220,7 @@ try {
                 $result.Errors += $msg
                 Write-Host "  ✗ $msg" -ForegroundColor Red
                 $result.Message = 'Bootstrap script missing.'
-                return $result
+                throw $result.Message
             }
             Write-Host "  → Bootstrapping vcpkg..." -ForegroundColor Yellow
             Push-Location $resolvedRoot
@@ -233,7 +235,7 @@ try {
                 $result.Errors += $msg
                 Write-Host "  ✗ $msg" -ForegroundColor Red
                 $result.Message = 'Bootstrap failed.'
-                return $result
+                throw $result.Message
             }
             Write-Host "  ✓ vcpkg bootstrapped" -ForegroundColor Green
         } else {
@@ -241,7 +243,7 @@ try {
             $result.Errors += $msg
             Write-Host "  ✗ $msg" -ForegroundColor Red
             $result.Message = 'vcpkg.exe missing; pass -Bootstrap.'
-            return $result
+            throw $result.Message
         }
     } else {
         Write-Host "  ✓ vcpkg.exe found" -ForegroundColor Green
@@ -265,7 +267,7 @@ try {
             $result.VersionCheckPassed = $false
             Write-Host "  ✗ $msg" -ForegroundColor Red
             $result.Message = 'LibreSSL version cross-check failed.'
-            return $result
+            throw $result.Message
         }
     }
 
@@ -310,16 +312,67 @@ try {
                 continue
             }
 
-            # Verify expected artifact
-            $libcryptoPath = Join-Path $installedDir "$triplet\$triplet\bin\libcrypto.dll"
+            # Verify the MSVC dependency artifact. liboqs is installed separately with ClangCL below.
+            $libcryptoPath = Join-Path $installedDir "$triplet\bin\libcrypto.dll"
             if (Test-Path -LiteralPath $libcryptoPath) {
-                Write-Host "  ✓ $triplet installed (libcrypto.dll present)" -ForegroundColor Green
+                Write-Host "OK $triplet installed (libcrypto.dll present)" -ForegroundColor Green
                 $result.TripletsInstalled += $triplet
             } else {
-                $msg = "vcpkg install for $triplet completed but libcrypto.dll not found at $libcryptoPath"
+                $msg = "vcpkg install for $triplet completed but libcrypto.dll is missing: $libcryptoPath"
                 $result.Errors += $msg
-                Write-Host "  ✗ $msg" -ForegroundColor Red
+                Write-Host "ERROR $msg" -ForegroundColor Red
             }
+        }
+        if ($Architecture -contains 'x64' -and $result.TripletsInstalled -contains 'x64-custom') {
+            Write-Host "`n  Installing liboqs with ClangCL (x64-clang)..." -ForegroundColor Yellow
+            $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+            $vsInstallPath = (& $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Llvm.Clang -property installationPath | Select-Object -First 1)
+            if ($null -ne $vsInstallPath) { $vsInstallPath = $vsInstallPath.Trim() }
+            if ([string]::IsNullOrWhiteSpace($vsInstallPath)) {
+                $msg = 'Visual Studio Clang component not found (Microsoft.VisualStudio.Component.VC.Llvm.Clang).'
+                $result.Errors += $msg
+                Write-Host "ERROR $msg" -ForegroundColor Red
+            } else {
+                $previousLlvmInstallDir = $env:LLVMInstallDir
+                try {
+                    $env:LLVMInstallDir = Join-Path $vsInstallPath 'VC\Tools\Llvm'
+                    $clangCl = Join-Path $env:LLVMInstallDir 'x64\bin\clang-cl.exe'
+                    if (-not (Test-Path -LiteralPath $clangCl)) { throw "clang-cl.exe not found: $clangCl" }
+                    Push-Location $opensshDir
+                    try {
+                        & $vcpkgExe install liboqs --classic --triplet x64-clang --overlay-triplets=$overlayTripletsDir --overlay-ports=$overlayPortsDir --x-install-root=$installedDir
+                        $oqsExit = $LASTEXITCODE
+                    } finally {
+                        Pop-Location
+                    }
+                    if ($oqsExit -ne 0) {
+                        $msg = "vcpkg install for liboqs:x64-clang failed with exit code $oqsExit"
+                        $result.Errors += $msg
+                        Write-Host "ERROR $msg" -ForegroundColor Red
+                    } else {
+                        $oqsDllPath = Join-Path $installedDir 'x64-clang\bin\oqs.dll'
+                        $oqsLibPath = Join-Path $installedDir 'x64-clang\lib\oqs.lib'
+                        if ((Test-Path -LiteralPath $oqsDllPath) -and (Test-Path -LiteralPath $oqsLibPath)) {
+                            $result.OqsInstalled = $true
+                            Write-Host 'OK liboqs installed with ClangCL (oqs.dll and oqs.lib present)' -ForegroundColor Green
+                        } else {
+                            $msg = "liboqs:x64-clang completed but artifacts are missing. DLL: $oqsDllPath; LIB: $oqsLibPath"
+                            $result.Errors += $msg
+                            Write-Host "ERROR $msg" -ForegroundColor Red
+                        }
+                    }
+                } catch {
+                    $msg = "ClangCL liboqs installation failed: $($_.Exception.Message)"
+                    $result.Errors += $msg
+                    Write-Host "ERROR $msg" -ForegroundColor Red
+                } finally {
+                    $env:LLVMInstallDir = $previousLlvmInstallDir
+                }
+            }
+        } elseif ($Architecture -contains 'x64') {
+            $msg = 'Skipped liboqs:x64-clang because x64-custom did not install successfully.'
+            $result.Errors += $msg
+            Write-Host "ERROR $msg" -ForegroundColor Red
         }
     } finally {
         $env:VCPKG_BINARY_SOURCES = $previousBinarySources
@@ -329,12 +382,17 @@ try {
     Write-Host "`n========================================" -ForegroundColor Cyan
     Write-Host "INSTALL SUMMARY" -ForegroundColor Cyan
     Write-Host "========================================" -ForegroundColor Cyan
-    $result.Success = ($result.Errors.Count -eq 0) -and ($result.TripletsInstalled.Count -eq $Architecture.Count)
+    $result.Success = ($result.Errors.Count -eq 0) -and ($result.TripletsInstalled.Count -eq $Architecture.Count) -and (($Architecture -notcontains 'x64') -or $result.OqsInstalled)
+    if (-not $result.Success) {
+        if ([string]::IsNullOrWhiteSpace($result.Message)) { $result.Message = "Install failed: $($result.Errors -join '; ')" }
+        throw $result.Message
+    }
     if ($result.Success) {
-        Write-Host "✓ ALL TRIPLETS INSTALLED" -ForegroundColor Green
+        Write-Host "✓ ALL DEPENDENCIES INSTALLED" -ForegroundColor Green
         Write-Host "  Triplets: $($result.TripletsInstalled -join ', ')" -ForegroundColor White
+        if ($result.OqsInstalled) { Write-Host "  liboqs:   x64-clang (ClangCL)" -ForegroundColor White }
         Write-Host "  Output:   $installedDir" -ForegroundColor Gray
-        $result.Message = "Installed $($result.TripletsInstalled.Count) triplet(s) successfully."
+        $result.Message = "Installed $($result.TripletsInstalled.Count) MSVC triplet(s) and ClangCL liboqs successfully."
     } else {
         Write-Host "✗ INSTALL INCOMPLETE" -ForegroundColor Red
         foreach ($err in $result.Errors) {
@@ -356,5 +414,5 @@ try {
     $result.Success = $false
     $result.Errors += "Tool error: $($_.Exception.Message)"
     $result.Message = "Install failed with error: $($_.Exception.Message)"
-    return $result
+    throw
 }

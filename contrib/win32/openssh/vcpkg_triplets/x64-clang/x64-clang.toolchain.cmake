@@ -1,0 +1,27 @@
+include_guard(GLOBAL)
+
+if(NOT DEFINED ENV{LLVMInstallDir})
+    message(FATAL_ERROR "LLVMInstallDir must point to the Visual Studio LLVM installation root")
+endif()
+
+set(_llvm_bin "$ENV{LLVMInstallDir}/x64/bin")
+find_program(CLANG_CL_EXECUTABLE NAMES clang-cl.exe PATHS "${_llvm_bin}" NO_DEFAULT_PATH)
+find_program(LLVM_LIB_EXECUTABLE NAMES llvm-lib.exe PATHS "${_llvm_bin}" NO_DEFAULT_PATH)
+find_program(LLD_LINK_EXECUTABLE NAMES lld-link.exe PATHS "${_llvm_bin}" NO_DEFAULT_PATH)
+
+if(NOT CLANG_CL_EXECUTABLE OR NOT LLVM_LIB_EXECUTABLE OR NOT LLD_LINK_EXECUTABLE)
+    message(FATAL_ERROR "clang-cl.exe, llvm-lib.exe or lld-link.exe not found under ${_llvm_bin}")
+endif()
+
+set(CMAKE_C_COMPILER "${CLANG_CL_EXECUTABLE}" CACHE FILEPATH "ClangCL C compiler")
+set(CMAKE_CXX_COMPILER "${CLANG_CL_EXECUTABLE}" CACHE FILEPATH "ClangCL C++ compiler")
+set(CMAKE_ASM_COMPILER "${CLANG_CL_EXECUTABLE}" CACHE FILEPATH "ClangCL assembler driver")
+set(CMAKE_AR "${LLVM_LIB_EXECUTABLE}" CACHE FILEPATH "LLVM librarian")
+set(CMAKE_LINKER "${LLD_LINK_EXECUTABLE}" CACHE FILEPATH "LLVM linker")
+set(CMAKE_ASM_MASM_COMPILER "ml64.exe" CACHE FILEPATH "Microsoft MASM assembler")
+set(CMAKE_RC_COMPILER "rc.exe" CACHE FILEPATH "Windows resource compiler")
+set(CMAKE_MT "mt.exe" CACHE FILEPATH "Windows manifest tool")
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>DLL" CACHE STRING "Use the dynamic MSVC CRT")
+set(CMAKE_C_STANDARD 11 CACHE STRING "C language standard")
+set(CMAKE_C_STANDARD_REQUIRED ON CACHE BOOL "Require C11")
+set(CMAKE_C_EXTENSIONS ON CACHE BOOL "Enable compiler C extensions")

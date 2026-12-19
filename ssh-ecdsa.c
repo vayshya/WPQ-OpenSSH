@@ -42,6 +42,8 @@
 #include "ssherr.h"
 #define SSHKEY_INTERNAL
 #include "sshkey.h"
+#include "oqs-utils.h"
+
 
 int
 sshkey_ecdsa_fixup_group(EVP_PKEY *k)
@@ -330,7 +332,8 @@ ssh_ecdsa_sign(struct sshkey *key,
 		*sigp = NULL;
 
 	if (key == NULL || key->pkey == NULL ||
-	    sshkey_type_plain(key->type) != KEY_ECDSA)
+	    (sshkey_type_plain(key->type) != KEY_ECDSA &&
+	     !oqs_utils_is_ecdsa_hybrid(sshkey_type_plain(key->type))))
 		return SSH_ERR_INVALID_ARGUMENT;
 
 	if ((hash_alg = sshkey_ec_nid_to_hash_alg(key->ecdsa_nid)) == -1)
@@ -414,7 +417,8 @@ ssh_ecdsa_verify(const struct sshkey *key,
 	unsigned char *sigb = NULL, *cp;
 
 	if (key == NULL || key->pkey == NULL ||
-	    sshkey_type_plain(key->type) != KEY_ECDSA ||
+			(sshkey_type_plain(key->type) != KEY_ECDSA &&
+			 !oqs_utils_is_ecdsa_hybrid(sshkey_type_plain(key->type))) ||
 	    sig == NULL || siglen == 0)
 		return SSH_ERR_INVALID_ARGUMENT;
 

@@ -33,6 +33,7 @@
 #define SSHKEY_INTERNAL
 #include "sshkey.h"
 #include "digest.h"
+#include "oqs-utils.h"
 
 static u_int
 ssh_rsa_size(const struct sshkey *k)
@@ -330,7 +331,14 @@ rsa_hash_id_from_ident(const char *ident)
 {
 	if (strcmp(ident, "ssh-rsa") == 0)
 		return SSH_DIGEST_SHA1;
-	if (strcmp(ident, "rsa-sha2-256") == 0)
+	if (strcmp(ident, "rsa-sha2-256") == 0 ||
+	    /* OQS-note: Currently, only L1 algorithms support RSA hybrids */
+///// OQS_TEMPLATE_FRAGMENT_LIST_L1_RSA_HYBRIDS_START
+	    strcmp(ident, "ssh-rsa3072-falcon512") == 0 ||
+	    strcmp(ident, "ssh-rsa3072-slhdsapuresha2128f") == 0 ||
+	    strcmp(ident, "ssh-rsa3072-mldsa-44") == 0 ||
+	    strcmp(ident, "ssh-rsa3072-mayo2") == 0)
+///// OQS_TEMPLATE_FRAGMENT_LIST_L1_RSA_HYBRIDS_END
 		return SSH_DIGEST_SHA256;
 	if (strcmp(ident, "rsa-sha2-512") == 0)
 		return SSH_DIGEST_SHA512;
@@ -420,7 +428,8 @@ ssh_rsa_sign(struct sshkey *key,
 		hash_alg = ssh_rsa_hash_id_from_keyname(alg);
 
 	if (key == NULL || key->pkey == NULL || hash_alg == -1 ||
-	    sshkey_type_plain(key->type) != KEY_RSA)
+	    (sshkey_type_plain(key->type) != KEY_RSA &&
+	     !oqs_utils_is_rsa_hybrid(sshkey_type_plain(key->type))))
 		return SSH_ERR_INVALID_ARGUMENT;
 	slen = EVP_PKEY_size(key->pkey);
 	if (slen <= 0 || slen > SSHBUF_MAX_BIGNUM)
@@ -503,7 +512,8 @@ ssh_rsa_verify(const struct sshkey *key,
 	u_char digest[SSH_DIGEST_MAX_LENGTH], *osigblob, *sigblob = NULL;
 
 	if (key == NULL || key->pkey == NULL ||
-	    sshkey_type_plain(key->type) != KEY_RSA ||
+	    (sshkey_type_plain(key->type) != KEY_RSA &&
+	     !oqs_utils_is_rsa_hybrid(sshkey_type_plain(key->type))) ||
 	    sig == NULL || siglen == 0)
 		return SSH_ERR_INVALID_ARGUMENT;
 	if (EVP_PKEY_bits(key->pkey) < SSH_RSA_MINIMUM_MODULUS_SIZE)

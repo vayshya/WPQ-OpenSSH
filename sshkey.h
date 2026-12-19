@@ -28,6 +28,7 @@
 
 #include <sys/types.h>
 
+
 #ifdef WITH_OPENSSL
 #include <openssl/rsa.h>
 #include <openssl/ec.h>
@@ -45,7 +46,9 @@
 #endif /* WITH_OPENSSL */
 
 #define SSH_RSA_MINIMUM_MODULUS_SIZE	1024
-#define SSH_KEY_MAX_SIGN_DATA_SIZE	(1 << 20)
+/* OQS note: We have increased the value below from (1 << 20) to (1 << 25). */
+// OQS-TODO: still need to increase the value in 8.x?
+#define SSH_KEY_MAX_SIGN_DATA_SIZE	(1 << 25)
 
 struct sshbuf;
 
@@ -63,6 +66,32 @@ enum sshkey_types {
 	KEY_ED25519_SK_CERT,
 	KEY_MLDSA44_ED25519,
 	KEY_MLDSA44_ED25519_CERT,
+///// OQS_TEMPLATE_FRAGMENT_ENUMERATE_KEYTYPES_START
+	KEY_FALCON_512,
+	KEY_RSA3072_FALCON_512,
+	KEY_ECDSA_NISTP256_FALCON_512,
+	KEY_FALCON_1024,
+	KEY_ECDSA_NISTP521_FALCON_1024,
+	KEY_SLH_DSA_PURE_SHA2_128F,
+	KEY_RSA3072_SLH_DSA_PURE_SHA2_128F,
+	KEY_ECDSA_NISTP256_SLH_DSA_PURE_SHA2_128F,
+	KEY_SLH_DSA_PURE_SHA2_256F,
+	KEY_ECDSA_NISTP521_SLH_DSA_PURE_SHA2_256F,
+	KEY_ML_DSA_44,
+	KEY_RSA3072_ML_DSA_44,
+	KEY_ECDSA_NISTP256_ML_DSA_44,
+	KEY_ML_DSA_65,
+	KEY_ECDSA_NISTP384_ML_DSA_65,
+	KEY_ML_DSA_87,
+	KEY_ECDSA_NISTP521_ML_DSA_87,
+	KEY_MAYO_2,
+	KEY_RSA3072_MAYO_2,
+	KEY_ECDSA_NISTP256_MAYO_2,
+	KEY_MAYO_3,
+	KEY_ECDSA_NISTP384_MAYO_3,
+	KEY_MAYO_5,
+	KEY_ECDSA_NISTP521_MAYO_5,
+///// OQS_TEMPLATE_FRAGMENT_ENUMERATE_KEYTYPES_END
 	KEY_UNSPEC
 };
 
@@ -123,6 +152,10 @@ struct sshkey {
 	/* KEY_MLDSA44_ED25519 */
 	u_char	*mldsa_ed25519_sk;
 	u_char	*mldsa_ed25519_pk;
+	u_char	*oqs_sk; /* post-quantum secret key */
+	size_t   oqs_sk_len; /* post-quantum secret length */
+	u_char	*oqs_pk; /* post-quantum public key */
+	size_t   oqs_pk_len; /* post-quantum public length */
 	/* KEY_ECDSA_SK and KEY_ED25519_SK */
 	char	*sk_application;
 	uint8_t	sk_flags;
@@ -326,6 +359,7 @@ int	sshkey_serialize_private_sk(const struct sshkey *key,
     struct sshbuf *buf);
 int	sshkey_private_deserialize_sk(struct sshbuf *buf, struct sshkey *k);
 #ifdef WITH_OPENSSL
+void	sshkey_clear_pkey(struct sshkey *k);
 int	check_rsa_length(const RSA *rsa); /* XXX remove */
 #endif
 #endif

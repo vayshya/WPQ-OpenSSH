@@ -97,7 +97,8 @@
 #define DBG(x)
 #endif
 
-#define PACKET_MAX_SIZE (256 * 1024)
+// OQS: Increasing for McEliece:
+#define PACKET_MAX_SIZE (2500 * 1024)
 
 struct packet_state {
 	uint32_t seqnr;

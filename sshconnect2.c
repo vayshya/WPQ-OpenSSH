@@ -280,6 +280,47 @@ ssh_kex2(struct ssh *ssh, char *host, struct sockaddr_storage *hostaddr,
 	ssh->kex->kex[KEX_KEM_SNTRUP761X25519_SHA512] = kex_gen_client;
 	ssh->kex->kex[KEX_KEM_MLKEM768X25519_SHA256] = kex_gen_client;
 	ssh->kex->kex[KEX_KEM_MLKEM768ECDH_SHA256] = kex_gen_client;
+///// OQS_TEMPLATE_FRAGMENT_POINT_TO_KEX_GEN_START
+	ssh->kex->kex[KEX_KEM_FRODOKEM_640_AES_SHA256] = kex_gen_client;
+	ssh->kex->kex[KEX_KEM_FRODOKEM_640_AES_X25519_SHA256] = kex_gen_client;
+	ssh->kex->kex[KEX_KEM_FRODOKEM_976_AES_SHA384] = kex_gen_client;
+	ssh->kex->kex[KEX_KEM_FRODOKEM_1344_AES_SHA512] = kex_gen_client;
+	ssh->kex->kex[KEX_KEM_FRODOKEM_640_SHAKE_SHA256] = kex_gen_client;
+	ssh->kex->kex[KEX_KEM_FRODOKEM_640_SHAKE_X25519_SHA256] = kex_gen_client;
+	ssh->kex->kex[KEX_KEM_FRODOKEM_976_SHAKE_SHA384] = kex_gen_client;
+	ssh->kex->kex[KEX_KEM_FRODOKEM_1344_SHAKE_SHA512] = kex_gen_client;
+	ssh->kex->kex[KEX_KEM_KYBER_512_SHA256] = kex_gen_client;
+	ssh->kex->kex[KEX_KEM_KYBER_512_X25519_SHA256] = kex_gen_client;
+	ssh->kex->kex[KEX_KEM_KYBER_768_SHA384] = kex_gen_client;
+	ssh->kex->kex[KEX_KEM_KYBER_1024_SHA512] = kex_gen_client;
+	ssh->kex->kex[KEX_KEM_BIKE_L1_SHA512] = kex_gen_client;
+	ssh->kex->kex[KEX_KEM_BIKE_L1_X25519_SHA512] = kex_gen_client;
+	ssh->kex->kex[KEX_KEM_BIKE_L3_SHA512] = kex_gen_client;
+	ssh->kex->kex[KEX_KEM_BIKE_L5_SHA512] = kex_gen_client;
+	ssh->kex->kex[KEX_KEM_ML_KEM_512_SHA256] = kex_gen_client;
+	ssh->kex->kex[KEX_KEM_ML_KEM_512_X25519_SHA256] = kex_gen_client;
+	ssh->kex->kex[KEX_KEM_ML_KEM_768_SHA256] = kex_gen_client;
+	ssh->kex->kex[KEX_KEM_ML_KEM_1024_SHA384] = kex_gen_client;
+	ssh->kex->kex[KEX_KEM_NTRUPRIME_SNTRUP761_SHA512] = kex_gen_client;
+#ifdef WITH_OPENSSL
+#ifdef OPENSSL_HAS_ECC
+	ssh->kex->kex[KEX_KEM_FRODOKEM_640_AES_ECDH_NISTP256_SHA256] = kex_gen_client;
+	ssh->kex->kex[KEX_KEM_FRODOKEM_976_AES_ECDH_NISTP384_SHA384] = kex_gen_client;
+	ssh->kex->kex[KEX_KEM_FRODOKEM_1344_AES_ECDH_NISTP521_SHA512] = kex_gen_client;
+	ssh->kex->kex[KEX_KEM_FRODOKEM_640_SHAKE_ECDH_NISTP256_SHA256] = kex_gen_client;
+	ssh->kex->kex[KEX_KEM_FRODOKEM_976_SHAKE_ECDH_NISTP384_SHA384] = kex_gen_client;
+	ssh->kex->kex[KEX_KEM_FRODOKEM_1344_SHAKE_ECDH_NISTP521_SHA512] = kex_gen_client;
+	ssh->kex->kex[KEX_KEM_KYBER_512_ECDH_NISTP256_SHA256] = kex_gen_client;
+	ssh->kex->kex[KEX_KEM_KYBER_768_ECDH_NISTP384_SHA384] = kex_gen_client;
+	ssh->kex->kex[KEX_KEM_KYBER_1024_ECDH_NISTP521_SHA512] = kex_gen_client;
+	ssh->kex->kex[KEX_KEM_BIKE_L1_ECDH_NISTP256_SHA512] = kex_gen_client;
+	ssh->kex->kex[KEX_KEM_BIKE_L3_ECDH_NISTP384_SHA512] = kex_gen_client;
+	ssh->kex->kex[KEX_KEM_BIKE_L5_ECDH_NISTP521_SHA512] = kex_gen_client;
+	ssh->kex->kex[KEX_KEM_ML_KEM_512_ECDH_NISTP256_SHA256] = kex_gen_client;
+	ssh->kex->kex[KEX_KEM_ML_KEM_1024_ECDH_NISTP384_SHA384] = kex_gen_client;
+#endif /* OPENSSL_HAS_ECC */
+#endif /* WITH_OPENSSL */
+///// OQS_TEMPLATE_FRAGMENT_POINT_TO_KEX_GEN_END
 	ssh->kex->verify_host_key=&verify_host_key_callback;
 
 	ssh_dispatch_run_fatal(ssh, DISPATCH_BLOCK, &ssh->kex->done);
@@ -1312,16 +1353,17 @@ identity_sign(struct identity *id, u_char **sigp, size_t *lenp,
 		}
 		goto out;
 	}
-
 	/*
 	 * PKCS#11 tokens may not support all signature algorithms,
-	 * so check what we get back.
+	 * so check what we get back. sshkey_check_sigtype understands
+	 * OQS hybrid framing (classical||PQ components).
 	 */
 	if (id->key != NULL && (id->key->flags & SSHKEY_FLAG_EXT) != 0 &&
 	    (r = sshkey_check_sigtype(*sigp, *lenp, alg)) != 0) {
 		debug_fr(r, "sshkey_check_sigtype");
 		goto out;
 	}
+
 	/* success */
 	r = 0;
  out:

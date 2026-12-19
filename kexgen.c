@@ -126,6 +126,117 @@ kex_gen_client(struct ssh *ssh)
 	case KEX_KEM_MLKEM768X25519_SHA256:
 		r = kex_kem_mlkem768x25519_keypair(kex);
 		break;
+///// OQS_TEMPLATE_FRAGMENT_ADD_CLIENT_SWITCH_CASES_START
+	case KEX_KEM_FRODOKEM_640_AES_SHA256:
+		r = kex_kem_frodokem_640_aes_keypair(kex);
+		break;
+	case KEX_KEM_FRODOKEM_640_AES_X25519_SHA256:
+		r = kex_kem_frodokem_640_aes_x25519_keypair(kex);
+		break;
+	case KEX_KEM_FRODOKEM_976_AES_SHA384:
+		r = kex_kem_frodokem_976_aes_keypair(kex);
+		break;
+	case KEX_KEM_FRODOKEM_1344_AES_SHA512:
+		r = kex_kem_frodokem_1344_aes_keypair(kex);
+		break;
+	case KEX_KEM_FRODOKEM_640_SHAKE_SHA256:
+		r = kex_kem_frodokem_640_shake_keypair(kex);
+		break;
+	case KEX_KEM_FRODOKEM_640_SHAKE_X25519_SHA256:
+		r = kex_kem_frodokem_640_shake_x25519_keypair(kex);
+		break;
+	case KEX_KEM_FRODOKEM_976_SHAKE_SHA384:
+		r = kex_kem_frodokem_976_shake_keypair(kex);
+		break;
+	case KEX_KEM_FRODOKEM_1344_SHAKE_SHA512:
+		r = kex_kem_frodokem_1344_shake_keypair(kex);
+		break;
+	case KEX_KEM_KYBER_512_SHA256:
+		r = kex_kem_kyber_512_keypair(kex);
+		break;
+	case KEX_KEM_KYBER_512_X25519_SHA256:
+		r = kex_kem_kyber_512_x25519_keypair(kex);
+		break;
+	case KEX_KEM_KYBER_768_SHA384:
+		r = kex_kem_kyber_768_keypair(kex);
+		break;
+	case KEX_KEM_KYBER_1024_SHA512:
+		r = kex_kem_kyber_1024_keypair(kex);
+		break;
+	case KEX_KEM_BIKE_L1_SHA512:
+		r = kex_kem_bike_l1_keypair(kex);
+		break;
+	case KEX_KEM_BIKE_L1_X25519_SHA512:
+		r = kex_kem_bike_l1_x25519_keypair(kex);
+		break;
+	case KEX_KEM_BIKE_L3_SHA512:
+		r = kex_kem_bike_l3_keypair(kex);
+		break;
+	case KEX_KEM_BIKE_L5_SHA512:
+		r = kex_kem_bike_l5_keypair(kex);
+		break;
+	case KEX_KEM_ML_KEM_512_SHA256:
+		r = kex_kem_ml_kem_512_keypair(kex);
+		break;
+	case KEX_KEM_ML_KEM_512_X25519_SHA256:
+		r = kex_kem_ml_kem_512_x25519_keypair(kex);
+		break;
+	case KEX_KEM_ML_KEM_768_SHA256:
+		r = kex_kem_ml_kem_768_keypair(kex);
+		break;
+	case KEX_KEM_ML_KEM_1024_SHA384:
+		r = kex_kem_ml_kem_1024_keypair(kex);
+		break;
+	case KEX_KEM_NTRUPRIME_SNTRUP761_SHA512:
+		r = kex_kem_ntruprime_sntrup761_keypair(kex);
+		break;
+#ifdef WITH_OPENSSL
+#ifdef OPENSSL_HAS_ECC
+	case KEX_KEM_FRODOKEM_640_AES_ECDH_NISTP256_SHA256:
+		r = kex_kem_frodokem_640_aes_ecdh_nistp256_keypair(kex);
+		break;
+	case KEX_KEM_FRODOKEM_976_AES_ECDH_NISTP384_SHA384:
+		r = kex_kem_frodokem_976_aes_ecdh_nistp384_keypair(kex);
+		break;
+	case KEX_KEM_FRODOKEM_1344_AES_ECDH_NISTP521_SHA512:
+		r = kex_kem_frodokem_1344_aes_ecdh_nistp521_keypair(kex);
+		break;
+	case KEX_KEM_FRODOKEM_640_SHAKE_ECDH_NISTP256_SHA256:
+		r = kex_kem_frodokem_640_shake_ecdh_nistp256_keypair(kex);
+		break;
+	case KEX_KEM_FRODOKEM_976_SHAKE_ECDH_NISTP384_SHA384:
+		r = kex_kem_frodokem_976_shake_ecdh_nistp384_keypair(kex);
+		break;
+	case KEX_KEM_FRODOKEM_1344_SHAKE_ECDH_NISTP521_SHA512:
+		r = kex_kem_frodokem_1344_shake_ecdh_nistp521_keypair(kex);
+		break;
+	case KEX_KEM_KYBER_512_ECDH_NISTP256_SHA256:
+		r = kex_kem_kyber_512_ecdh_nistp256_keypair(kex);
+		break;
+	case KEX_KEM_KYBER_768_ECDH_NISTP384_SHA384:
+		r = kex_kem_kyber_768_ecdh_nistp384_keypair(kex);
+		break;
+	case KEX_KEM_KYBER_1024_ECDH_NISTP521_SHA512:
+		r = kex_kem_kyber_1024_ecdh_nistp521_keypair(kex);
+		break;
+	case KEX_KEM_BIKE_L1_ECDH_NISTP256_SHA512:
+		r = kex_kem_bike_l1_ecdh_nistp256_keypair(kex);
+		break;
+	case KEX_KEM_BIKE_L3_ECDH_NISTP384_SHA512:
+		r = kex_kem_bike_l3_ecdh_nistp384_keypair(kex);
+		break;
+	case KEX_KEM_BIKE_L5_ECDH_NISTP521_SHA512:
+		r = kex_kem_bike_l5_ecdh_nistp521_keypair(kex);
+		break;
+	case KEX_KEM_ML_KEM_512_ECDH_NISTP256_SHA256:
+		r = kex_kem_ml_kem_512_ecdh_nistp256_keypair(kex);
+		break;
+	case KEX_KEM_ML_KEM_1024_ECDH_NISTP384_SHA384:
+		r = kex_kem_ml_kem_1024_ecdh_nistp384_keypair(kex);
+		break;
+#endif /* OPENSSL_HAS_ECC */
+#endif /* WITH_OPENSSL */
+///// OQS_TEMPLATE_FRAGMENT_ADD_CLIENT_SWITCH_CASES_END
 	default:
 		r = SSH_ERR_INVALID_ARGUMENT;
 		break;
@@ -207,6 +318,117 @@ input_kex_gen_reply(int type, uint32_t seq, struct ssh *ssh)
 		r = kex_kem_mlkem768x25519_dec(kex, server_blob,
 		    &shared_secret);
 		break;
+///// OQS_TEMPLATE_FRAGMENT_ADD_REPLY_SWITCH_CASES_START
+	case KEX_KEM_FRODOKEM_640_AES_SHA256:
+		r = kex_kem_frodokem_640_aes_dec(kex, server_blob, &shared_secret);
+		break;
+	case KEX_KEM_FRODOKEM_640_AES_X25519_SHA256:
+		r = kex_kem_frodokem_640_aes_x25519_dec(kex, server_blob, &shared_secret);
+		break;
+	case KEX_KEM_FRODOKEM_976_AES_SHA384:
+		r = kex_kem_frodokem_976_aes_dec(kex, server_blob, &shared_secret);
+		break;
+	case KEX_KEM_FRODOKEM_1344_AES_SHA512:
+		r = kex_kem_frodokem_1344_aes_dec(kex, server_blob, &shared_secret);
+		break;
+	case KEX_KEM_FRODOKEM_640_SHAKE_SHA256:
+		r = kex_kem_frodokem_640_shake_dec(kex, server_blob, &shared_secret);
+		break;
+	case KEX_KEM_FRODOKEM_640_SHAKE_X25519_SHA256:
+		r = kex_kem_frodokem_640_shake_x25519_dec(kex, server_blob, &shared_secret);
+		break;
+	case KEX_KEM_FRODOKEM_976_SHAKE_SHA384:
+		r = kex_kem_frodokem_976_shake_dec(kex, server_blob, &shared_secret);
+		break;
+	case KEX_KEM_FRODOKEM_1344_SHAKE_SHA512:
+		r = kex_kem_frodokem_1344_shake_dec(kex, server_blob, &shared_secret);
+		break;
+	case KEX_KEM_KYBER_512_SHA256:
+		r = kex_kem_kyber_512_dec(kex, server_blob, &shared_secret);
+		break;
+	case KEX_KEM_KYBER_512_X25519_SHA256:
+		r = kex_kem_kyber_512_x25519_dec(kex, server_blob, &shared_secret);
+		break;
+	case KEX_KEM_KYBER_768_SHA384:
+		r = kex_kem_kyber_768_dec(kex, server_blob, &shared_secret);
+		break;
+	case KEX_KEM_KYBER_1024_SHA512:
+		r = kex_kem_kyber_1024_dec(kex, server_blob, &shared_secret);
+		break;
+	case KEX_KEM_BIKE_L1_SHA512:
+		r = kex_kem_bike_l1_dec(kex, server_blob, &shared_secret);
+		break;
+	case KEX_KEM_BIKE_L1_X25519_SHA512:
+		r = kex_kem_bike_l1_x25519_dec(kex, server_blob, &shared_secret);
+		break;
+	case KEX_KEM_BIKE_L3_SHA512:
+		r = kex_kem_bike_l3_dec(kex, server_blob, &shared_secret);
+		break;
+	case KEX_KEM_BIKE_L5_SHA512:
+		r = kex_kem_bike_l5_dec(kex, server_blob, &shared_secret);
+		break;
+	case KEX_KEM_ML_KEM_512_SHA256:
+		r = kex_kem_ml_kem_512_dec(kex, server_blob, &shared_secret);
+		break;
+	case KEX_KEM_ML_KEM_512_X25519_SHA256:
+		r = kex_kem_ml_kem_512_x25519_dec(kex, server_blob, &shared_secret);
+		break;
+	case KEX_KEM_ML_KEM_768_SHA256:
+		r = kex_kem_ml_kem_768_dec(kex, server_blob, &shared_secret);
+		break;
+	case KEX_KEM_ML_KEM_1024_SHA384:
+		r = kex_kem_ml_kem_1024_dec(kex, server_blob, &shared_secret);
+		break;
+	case KEX_KEM_NTRUPRIME_SNTRUP761_SHA512:
+		r = kex_kem_ntruprime_sntrup761_dec(kex, server_blob, &shared_secret);
+		break;
+#ifdef WITH_OPENSSL
+#ifdef OPENSSL_HAS_ECC
+	case KEX_KEM_FRODOKEM_640_AES_ECDH_NISTP256_SHA256:
+		r = kex_kem_frodokem_640_aes_ecdh_nistp256_dec(kex, server_blob, &shared_secret);
+		break;
+	case KEX_KEM_FRODOKEM_976_AES_ECDH_NISTP384_SHA384:
+		r = kex_kem_frodokem_976_aes_ecdh_nistp384_dec(kex, server_blob, &shared_secret);
+		break;
+	case KEX_KEM_FRODOKEM_1344_AES_ECDH_NISTP521_SHA512:
+		r = kex_kem_frodokem_1344_aes_ecdh_nistp521_dec(kex, server_blob, &shared_secret);
+		break;
+	case KEX_KEM_FRODOKEM_640_SHAKE_ECDH_NISTP256_SHA256:
+		r = kex_kem_frodokem_640_shake_ecdh_nistp256_dec(kex, server_blob, &shared_secret);
+		break;
+	case KEX_KEM_FRODOKEM_976_SHAKE_ECDH_NISTP384_SHA384:
+		r = kex_kem_frodokem_976_shake_ecdh_nistp384_dec(kex, server_blob, &shared_secret);
+		break;
+	case KEX_KEM_FRODOKEM_1344_SHAKE_ECDH_NISTP521_SHA512:
+		r = kex_kem_frodokem_1344_shake_ecdh_nistp521_dec(kex, server_blob, &shared_secret);
+		break;
+	case KEX_KEM_KYBER_512_ECDH_NISTP256_SHA256:
+		r = kex_kem_kyber_512_ecdh_nistp256_dec(kex, server_blob, &shared_secret);
+		break;
+	case KEX_KEM_KYBER_768_ECDH_NISTP384_SHA384:
+		r = kex_kem_kyber_768_ecdh_nistp384_dec(kex, server_blob, &shared_secret);
+		break;
+	case KEX_KEM_KYBER_1024_ECDH_NISTP521_SHA512:
+		r = kex_kem_kyber_1024_ecdh_nistp521_dec(kex, server_blob, &shared_secret);
+		break;
+	case KEX_KEM_BIKE_L1_ECDH_NISTP256_SHA512:
+		r = kex_kem_bike_l1_ecdh_nistp256_dec(kex, server_blob, &shared_secret);
+		break;
+	case KEX_KEM_BIKE_L3_ECDH_NISTP384_SHA512:
+		r = kex_kem_bike_l3_ecdh_nistp384_dec(kex, server_blob, &shared_secret);
+		break;
+	case KEX_KEM_BIKE_L5_ECDH_NISTP521_SHA512:
+		r = kex_kem_bike_l5_ecdh_nistp521_dec(kex, server_blob, &shared_secret);
+		break;
+	case KEX_KEM_ML_KEM_512_ECDH_NISTP256_SHA256:
+		r = kex_kem_ml_kem_512_ecdh_nistp256_dec(kex, server_blob, &shared_secret);
+		break;
+	case KEX_KEM_ML_KEM_1024_ECDH_NISTP384_SHA384:
+		r = kex_kem_ml_kem_1024_ecdh_nistp384_dec(kex, server_blob, &shared_secret);
+		break;
+#endif /* OPENSSL_HAS_ECC */
+#endif /* WITH_OPENSSL */
+///// OQS_TEMPLATE_FRAGMENT_ADD_REPLY_SWITCH_CASES_END
 	default:
 		r = SSH_ERR_INVALID_ARGUMENT;
 		break;
@@ -255,11 +477,17 @@ input_kex_gen_reply(int type, uint32_t seq, struct ssh *ssh)
 	/* success */
 out:
 	explicit_bzero(hash, sizeof(hash));
+	kex_reset_keys(kex);
 	explicit_bzero(kex->c25519_client_key, sizeof(kex->c25519_client_key));
 	explicit_bzero(kex->sntrup761_client_key,
 	    sizeof(kex->sntrup761_client_key));
 	explicit_bzero(kex->mlkem768_client_key,
 	    sizeof(kex->mlkem768_client_key));
+	if (kex->oqs_client_key) {
+		explicit_bzero(kex->oqs_client_key, kex->oqs_client_key_size);
+		free(kex->oqs_client_key);
+		kex->oqs_client_key = NULL;
+	}
 	sshbuf_free(server_host_key_blob);
 	free(signature);
 	sshbuf_free(tmp);
@@ -335,6 +563,152 @@ input_kex_gen_init(int type, uint32_t seq, struct ssh *ssh)
 		r = kex_kem_mlkem768x25519_enc(kex, client_pubkey,
 		    &server_pubkey, &shared_secret);
 		break;
+///// OQS_TEMPLATE_FRAGMENT_ADD_INIT_SWITCH_CASES_START
+	case KEX_KEM_FRODOKEM_640_AES_SHA256:
+		r = kex_kem_frodokem_640_aes_enc(kex, client_pubkey,
+		    &server_pubkey, &shared_secret);
+		break;
+	case KEX_KEM_FRODOKEM_640_AES_X25519_SHA256:
+		r = kex_kem_frodokem_640_aes_x25519_enc(kex, client_pubkey,
+		    &server_pubkey, &shared_secret);
+		break;
+	case KEX_KEM_FRODOKEM_976_AES_SHA384:
+		r = kex_kem_frodokem_976_aes_enc(kex, client_pubkey,
+		    &server_pubkey, &shared_secret);
+		break;
+	case KEX_KEM_FRODOKEM_1344_AES_SHA512:
+		r = kex_kem_frodokem_1344_aes_enc(kex, client_pubkey,
+		    &server_pubkey, &shared_secret);
+		break;
+	case KEX_KEM_FRODOKEM_640_SHAKE_SHA256:
+		r = kex_kem_frodokem_640_shake_enc(kex, client_pubkey,
+		    &server_pubkey, &shared_secret);
+		break;
+	case KEX_KEM_FRODOKEM_640_SHAKE_X25519_SHA256:
+		r = kex_kem_frodokem_640_shake_x25519_enc(kex, client_pubkey,
+		    &server_pubkey, &shared_secret);
+		break;
+	case KEX_KEM_FRODOKEM_976_SHAKE_SHA384:
+		r = kex_kem_frodokem_976_shake_enc(kex, client_pubkey,
+		    &server_pubkey, &shared_secret);
+		break;
+	case KEX_KEM_FRODOKEM_1344_SHAKE_SHA512:
+		r = kex_kem_frodokem_1344_shake_enc(kex, client_pubkey,
+		    &server_pubkey, &shared_secret);
+		break;
+	case KEX_KEM_KYBER_512_SHA256:
+		r = kex_kem_kyber_512_enc(kex, client_pubkey,
+		    &server_pubkey, &shared_secret);
+		break;
+	case KEX_KEM_KYBER_512_X25519_SHA256:
+		r = kex_kem_kyber_512_x25519_enc(kex, client_pubkey,
+		    &server_pubkey, &shared_secret);
+		break;
+	case KEX_KEM_KYBER_768_SHA384:
+		r = kex_kem_kyber_768_enc(kex, client_pubkey,
+		    &server_pubkey, &shared_secret);
+		break;
+	case KEX_KEM_KYBER_1024_SHA512:
+		r = kex_kem_kyber_1024_enc(kex, client_pubkey,
+		    &server_pubkey, &shared_secret);
+		break;
+	case KEX_KEM_BIKE_L1_SHA512:
+		r = kex_kem_bike_l1_enc(kex, client_pubkey,
+		    &server_pubkey, &shared_secret);
+		break;
+	case KEX_KEM_BIKE_L1_X25519_SHA512:
+		r = kex_kem_bike_l1_x25519_enc(kex, client_pubkey,
+		    &server_pubkey, &shared_secret);
+		break;
+	case KEX_KEM_BIKE_L3_SHA512:
+		r = kex_kem_bike_l3_enc(kex, client_pubkey,
+		    &server_pubkey, &shared_secret);
+		break;
+	case KEX_KEM_BIKE_L5_SHA512:
+		r = kex_kem_bike_l5_enc(kex, client_pubkey,
+		    &server_pubkey, &shared_secret);
+		break;
+	case KEX_KEM_ML_KEM_512_SHA256:
+		r = kex_kem_ml_kem_512_enc(kex, client_pubkey,
+		    &server_pubkey, &shared_secret);
+		break;
+	case KEX_KEM_ML_KEM_512_X25519_SHA256:
+		r = kex_kem_ml_kem_512_x25519_enc(kex, client_pubkey,
+		    &server_pubkey, &shared_secret);
+		break;
+	case KEX_KEM_ML_KEM_768_SHA256:
+		r = kex_kem_ml_kem_768_enc(kex, client_pubkey,
+		    &server_pubkey, &shared_secret);
+		break;
+	case KEX_KEM_ML_KEM_1024_SHA384:
+		r = kex_kem_ml_kem_1024_enc(kex, client_pubkey,
+		    &server_pubkey, &shared_secret);
+		break;
+	case KEX_KEM_NTRUPRIME_SNTRUP761_SHA512:
+		r = kex_kem_ntruprime_sntrup761_enc(kex, client_pubkey,
+		    &server_pubkey, &shared_secret);
+		break;
+#ifdef WITH_OPENSSL
+#ifdef OPENSSL_HAS_ECC
+	case KEX_KEM_FRODOKEM_640_AES_ECDH_NISTP256_SHA256:
+		r = kex_kem_frodokem_640_aes_ecdh_nistp256_enc(kex, client_pubkey,
+		    &server_pubkey, &shared_secret);
+		break;
+	case KEX_KEM_FRODOKEM_976_AES_ECDH_NISTP384_SHA384:
+		r = kex_kem_frodokem_976_aes_ecdh_nistp384_enc(kex, client_pubkey,
+		    &server_pubkey, &shared_secret);
+		break;
+	case KEX_KEM_FRODOKEM_1344_AES_ECDH_NISTP521_SHA512:
+		r = kex_kem_frodokem_1344_aes_ecdh_nistp521_enc(kex, client_pubkey,
+		    &server_pubkey, &shared_secret);
+		break;
+	case KEX_KEM_FRODOKEM_640_SHAKE_ECDH_NISTP256_SHA256:
+		r = kex_kem_frodokem_640_shake_ecdh_nistp256_enc(kex, client_pubkey,
+		    &server_pubkey, &shared_secret);
+		break;
+	case KEX_KEM_FRODOKEM_976_SHAKE_ECDH_NISTP384_SHA384:
+		r = kex_kem_frodokem_976_shake_ecdh_nistp384_enc(kex, client_pubkey,
+		    &server_pubkey, &shared_secret);
+		break;
+	case KEX_KEM_FRODOKEM_1344_SHAKE_ECDH_NISTP521_SHA512:
+		r = kex_kem_frodokem_1344_shake_ecdh_nistp521_enc(kex, client_pubkey,
+		    &server_pubkey, &shared_secret);
+		break;
+	case KEX_KEM_KYBER_512_ECDH_NISTP256_SHA256:
+		r = kex_kem_kyber_512_ecdh_nistp256_enc(kex, client_pubkey,
+		    &server_pubkey, &shared_secret);
+		break;
+	case KEX_KEM_KYBER_768_ECDH_NISTP384_SHA384:
+		r = kex_kem_kyber_768_ecdh_nistp384_enc(kex, client_pubkey,
+		    &server_pubkey, &shared_secret);
+		break;
+	case KEX_KEM_KYBER_1024_ECDH_NISTP521_SHA512:
+		r = kex_kem_kyber_1024_ecdh_nistp521_enc(kex, client_pubkey,
+		    &server_pubkey, &shared_secret);
+		break;
+	case KEX_KEM_BIKE_L1_ECDH_NISTP256_SHA512:
+		r = kex_kem_bike_l1_ecdh_nistp256_enc(kex, client_pubkey,
+		    &server_pubkey, &shared_secret);
+		break;
+	case KEX_KEM_BIKE_L3_ECDH_NISTP384_SHA512:
+		r = kex_kem_bike_l3_ecdh_nistp384_enc(kex, client_pubkey,
+		    &server_pubkey, &shared_secret);
+		break;
+	case KEX_KEM_BIKE_L5_ECDH_NISTP521_SHA512:
+		r = kex_kem_bike_l5_ecdh_nistp521_enc(kex, client_pubkey,
+		    &server_pubkey, &shared_secret);
+		break;
+	case KEX_KEM_ML_KEM_512_ECDH_NISTP256_SHA256:
+		r = kex_kem_ml_kem_512_ecdh_nistp256_enc(kex, client_pubkey,
+		    &server_pubkey, &shared_secret);
+		break;
+	case KEX_KEM_ML_KEM_1024_ECDH_NISTP384_SHA384:
+		r = kex_kem_ml_kem_1024_ecdh_nistp384_enc(kex, client_pubkey,
+		    &server_pubkey, &shared_secret);
+		break;
+#endif /* OPENSSL_HAS_ECC */
+#endif /* WITH_OPENSSL */
+///// OQS_TEMPLATE_FRAGMENT_ADD_INIT_SWITCH_CASES_END
 	default:
 		r = SSH_ERR_INVALID_ARGUMENT;
 		break;

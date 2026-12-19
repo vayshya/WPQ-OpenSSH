@@ -1,0 +1,221 @@
+= Post-Quantum Feature Acceptance Criteria
+:toc:
+:sectnums:
+
+== Result model
+
+A criterion passes only when the specified observable result and its evidence are recorded against the tested commit and binary. A successful compile is not evidence of protocol correctness.
+
+[cols="1,3"]
+|===
+|State |Meaning
+
+|PASS
+|All stated assertions passed and evidence is retained.
+
+|FAIL
+|The test ran and one or more assertions failed.
+
+|NOT RUN
+|The test has not been executed.
+
+|NOT VERIFIED
+|A historical or indirect result exists, but it does not establish the criterion for the current revision.
+
+|QUARANTINED
+|Execution is blocked or intentionally isolated because a known harness/environment issue has not been resolved. Record the reason and expected re-entry condition.
+|===
+
+An expected failure is not a pass. An unexpected pass of a quarantined test must be investigated and promoted only after the quarantine reason is resolved.
+
+== Build and Windows platform
+
+[cols="1,3,3"]
+|===
+|Criterion |Pass condition |Evidence
+
+|AC-BUILD-001
+|Native x64 Release build completes with exit code 0 from the repository's Windows build path.
+|Build command, exit code, full log, commit SHA, toolchain and artifact hashes.
+
+|AC-BUILD-002
+|The build links all required OQS objects and liboqs; runtime DLL dependencies resolve from the isolated output.
+|MSBuild log, project wiring, dependency inventory and process/module load evidence.
+
+|AC-WIN-001
+|Built client/server/key tools report the expected Windows OpenSSH version and are the binaries under test.
+|Absolute executable paths and `-V` output.
+
+|AC-WIN-002
+|No installed/inbox OpenSSH files, services or firewall configuration are modified by build and isolated protocol tests.
+|Before/after state comparison and explicit test paths.
+
+|AC-UNIT-001
+|Every built `unittest-*.exe` completes with exit code 0; total suite and test counts are recorded.
+|Per-suite output, aggregate result and log location.
+|===
+
+== PQ key and signature behaviour
+
+[cols="1,3,3"]
+|===
+|Criterion |Pass condition |Evidence
+
+|AC-SIG-001
+|Each enabled PQ/hybrid key type appears in the binary's capability list and can be generated.
+|Capability output, command line, exit code and generated public-key type.
+
+|AC-SIG-002
+|A generated key can be parsed, reloaded and used to sign and verify the intended test data.
+|Key fingerprints/types and verification output; private key contents must not be copied into evidence.
+
+|AC-SIG-003
+|Corrupted signatures and malformed/truncated key encodings are rejected without crash or acceptance.
+|Negative-test input hash, exit status, stderr and crash-free process result.
+
+|AC-SIG-004
+|Hybrid signatures reject when either required component is invalid.
+|Valid/invalid component matrix and verification results.
+
+|===
+
+== KEX and authentication
+
+[cols="1,3,3"]
+|===
+|Criterion |Pass condition |Evidence
+
+|AC-KEX-001
+|A local client-server SSH session negotiates each enabled pure-PQ KEX algorithm under an explicit algorithm allow-list.
+|Client and server logs showing the same negotiated KEX and successful session establishment.
+
+|AC-KEX-002
+|A local client-server SSH session negotiates each enabled hybrid KEX algorithm and derives a usable session.
+|Client/server logs, exact negotiated algorithm and successful authenticated command.
+
+|AC-AUTH-001
+|A PQ public-key client authentication succeeds with password authentication disabled.
+|Server authentication log and successful command exit status.
+
+|AC-AUTH-002
+|Invalid PQ signature/key authentication is rejected; no password or other authentication fallback is accepted.
+|Negative authentication log and client exit status.
+
+|AC-INT-001
+|A classic OpenSSH peer and this Windows build interoperate for each claimed common algorithm, in both client/server directions where applicable.
+|Peer versions, exact options, negotiated algorithms and logs for each direction.
+
+|AC-NEG-001
+|No-common-algorithm negotiation fails explicitly and does not silently downgrade to a classical-only path.
+|Client/server verbose logs and non-zero failure result.
+|===
+
+== Windows lifecycle and regression
+
+[cols="1,3,3"]
+|===
+|Criterion |Pass condition |Evidence
+
+|AC-WIN-003
+|Baseline Windows E2E CI-tagged Pester tests pass.
+|Pester NUnit XML, transcript and environment details.
+
+|AC-WIN-004
+|Setup and uninstall tests pass in an isolated disposable environment.
+|Pester results and before/after service/file state.
+
+|AC-WIN-005
+|Applicable shell regressions pass, or each exclusion is explicitly justified and quarantined.
+|Regression summary and quarantine register.
+
+|AC-REG-001
+|Classic key types, classic KEX, password/public-key auth, agent, scp and sftp baseline scenarios remain functional.
+|Scenario matrix and client/server logs.
+
+|AC-SEC-001
+|The release remains marked experimental until all security, protocol and interoperability reviews are complete.
+|Release documentation review and unresolved-risk register.
+|===
+
+== Release gate
+
+A build may be labelled *build-verified* after AC-BUILD-001, AC-BUILD-002 and AC-UNIT-001 pass on the same commit.
+
+It may be labelled *PQ protocol verified* only after all applicable AC-SIG, AC-KEX, AC-AUTH and AC-NEG criteria pass.
+
+It may be labelled *interoperability verified* only for the explicitly enumerated peer/version/algorithm combinations that pass AC-INT-001.
+
+No acceptance state in this document is equivalent to production security approval.
+
+== OQS DLL runtime acceptance
+
+[cols="1,3,3"]
+|===
+|Criterion |Pass condition |Evidence
+
+|AC-OQS-DLL-001
+|The real-linker boundary matrix SHALL verify both +mayo5+ and +ecdsa_nistp521_mayo5+: at exactly 1 MiB, key generation succeeds and signing terminates with Windows +STATUS_STACK_OVERFLOW+ (+0xC00000FD+), with verification NOT RUN; at 2 MiB, 4 MiB, 8,192,000 bytes and 8 MiB, key generation, signing and signature verification all succeed. Intermediate 1.125/1.25/1.5 MiB probes SHALL either reproduce that exact stack-overflow result or complete the full operation sequence; unrelated errors, timeouts, other crashes, linker/PE mismatch or cleanup failures fail the test. The actual linker command and output PE reserve are verified for every variant. All private test keys are removed and original product executable/DLL hashes remain unchanged.
+|Test-case JSON with per-operation commands and exit codes; stdout/stderr; crash status; executable and `oqs.dll` SHA-256; PE reserve/commit; Git HEAD; and private-key cleanup result.
+
+|AC-OQS-DLL-002
+|MAYO5 support is claimed for the shipped x64 product only when its actual caller PE reserve is at least 2 MiB and both MAYO5 variants pass the complete keygen/sign/verify sequence at that reserve, or when the implementation is changed and the 1 MiB boundary test completes successfully and is deliberately reviewed. The current Release product executable has an 8 MiB PE reserve and both MAYO5 variants pass a direct keygen/sign/verify smoke test at that reserve; therefore the stack-reserve gate passes. Full product algorithm-matrix acceptance is still required before declaring the complete PQ product matrix supported.
+|Shipped product PE +SizeOfStackReserve+; release algorithm-capability declaration; exact product hashes; +T-OQS-DLL-STACK-001+ results at the shipped configuration.
+
+|AC-OQS-DLL-005
+|The shared Windows x64 Release executable build configuration MUST use an 8 MiB default reserve when +OQSStackReserveBytes+ is unset. The normative boundary test builds isolated x64 Release +ssh-keygen.exe+ variants with explicit overrides at 1 MiB, 1.125, 1.25, 1.5, 2, 4 and 8 MiB plus the exact liboqs value of 8,192,000 bytes. Every linker command and PE +SizeOfStackReserve+ MUST match the requested setting. Both algorithms MUST reproduce exactly +0xC00000FD+ during signing at 1 MiB after successful key generation; both MUST complete key generation, signing and verification at every required-positive size (2 MiB and above). Intermediate probes may be either exact stack-overflow EXPECTED_FAIL or full-sequence PASS, and are recorded to locate the transition. A 1 MiB pass is +REVIEW_REQUIRED+; any unrelated failure is FAIL. All temporary private keys are removed and original product executable/DLL hashes remain unchanged.
+|Per-size MSBuild commands and linker command tlogs; PE reserve/commit values; per-algorithm operation logs and exit codes; private-key cleanup; product artifact hashes; +T-OQS-DLL-CALLER-STACK-001+ PE verification for +ssh-keygen.exe+, +ssh.exe+, +ssh-agent.exe+, +sshd.exe+, +sshd-auth.exe+ and +sshd-session.exe+.
+
+|AC-OQS-DLL-006
+|Evidence identifies the exact liboqs source revision, +oqs.dll+ and calling executable SHA-256, architecture, build configuration, enabled algorithm configuration and tested operation. Original product artifacts remain unchanged.
+|Build/dependency metadata, SHA-256 before/after comparison and test evidence metadata.
+|===
+
+== OQS allocation-failure acceptance
+
+[cols="1,3,3"]
+|===
+|Criterion |Pass condition |Evidence
+
+|AC-OQS-DLL-003
+|When the test harness can inject OQS workspace-allocation failures, each affected operation returns a controlled error, does not crash or continue with invalid state, releases all allocated resources, and clears secret-bearing workspace before release.
+|Fault-injection configuration, per-allocation failure point, return status, leak/resource checks and secret-cleanup evidence. Until an injection harness exists, state is NOT RUN rather than PASS.
+|===
+
+== OQS algorithm-matrix acceptance
+
+[cols="1,3,3"]
+|===
+|Criterion |Pass condition |Evidence
+
+|AC-OQS-DLL-004
+|Every OQS algorithm actually exposed by the WPQ-OpenSSH binaries and enabled in the pinned liboqs build is exercised at the product's default caller stack reserve for its applicable operations: signature key generation/sign/verify, or KEM encapsulation/decapsulation through the relevant KEX path. Algorithms not exposed by the product are not silently included or claimed as supported.
+|Generated runtime capability inventory, mapping to liboqs configuration, per-algorithm operation results, stack configuration and complete logs. Until the full matrix is executed, this criterion remains NOT RUN.
+|===
+
+
+
+
+== OQS source and integration test criteria
+
+[cols="1,3,3"]
+|===
+|Criterion |Pass condition |Evidence
+
+|AC-OQS-UNIT-001
+|The focused source-level test target builds from the pinned liboqs source and runs algorithm tests without loading oqs.dll or OpenSSH binaries. The initial MAYO2 and MAYO5 cases cover valid keypair/sign/verify behaviour, tampering rejection and applicable invalid/boundary inputs. A known defect is reported as a test FAIL, not hidden as an expected pass.
+|Source revision, target/build command, compiler flags, test inventory, per-case output and exit code; proof that the test executable does not load the product DLL.
+
+|AC-OQS-API-001
+|The focused public-API test target exercises OQS_SIG for selected enabled signature algorithms and OQS_KEM for selected enabled KEM algorithms. Valid operations succeed and invalid/tampered inputs are rejected without crash or invalid success result.
+|Pinned API build configuration, algorithm inventory, test output, exit codes and loaded-module/dependency evidence showing that the product DLL was not used.
+
+|AC-OQS-ADAPTER-001
+|The native adapter harness exercises the real OpenSSH OQS adapter with real liboqs operations. Algorithm mapping, buffer/length handling, serialization boundaries, pure/hybrid dispatch, component rejection, error propagation and cleanup behave as specified.
+|Harness source/target, case matrix, logs, exit codes and evidence of real OQS calls; any stubbed unrelated OpenSSH dependency is listed.
+
+|AC-OQS-FAST-001
+|A focused source/API test can be rebuilt and rerun without rebuilding unrelated OpenSSH product components, while retaining pinned source and recorded compatible toolchain/configuration.
+|Exact focused build/test commands, build logs and evidence that unrelated OpenSSH targets were not required.
+|===
+
+AC-OQS-DLL-001 is the normative MAYO5 stack-boundary acceptance: its 1 MiB negative cases are expected outcomes, and the criterion passes only when the exact failure code, positive controls, intermediate classifications, linker/PE settings and cleanup assertions all match. This boundary-test PASS does not mean that MAYO5 is supported at 1 MiB. OQS-DLL-002 remains the separate product-support requirement: until the 1 MiB implementation is fixed, a product configuration claiming MAYO5 support must use a validated reserve of at least 2 MiB. AC-OQS-DLL-003 remains the allocation-failure/secure-cleanup criterion, and AC-OQS-DLL-004 remains the complete product algorithm-matrix criterion. A passing source/API/adapter criterion does not satisfy the DLL boundary or complete-matrix criteria.

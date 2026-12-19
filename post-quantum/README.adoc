@@ -1,0 +1,103 @@
+= Post-Quantum Feature
+:toclevels: 2
+:sectnums:
+
+== Purpose
+
+The purpose of this feature is to add post-quantum encryption to Windows. This directory describes the post-quantum feature's internal structure, implementation, requirements, supporting files and verification baseline.
+
+The verification documentation follows this chain:
+
+The verification model has four levels: L1 algorithm-source unit tests, L2 public liboqs API tests, L3 OpenSSH/liboqs adapter integration tests and L4 product acceptance tests. Each level has its own registry; the aggregate runner executes implemented suites in order and reports unimplemented levels explicitly.
+
+[source]
+----
+requirements -> specifications -> acceptance criteria -> acceptance tests -> evidence
+^___________________________________________________________________________|
+                              traceability
+----
+
+== Implementation areas
+
+
+[cols="1,2"]
+|===
+|Area |Representative source files
+
+|PQ and hybrid key/signature handling
+|`ssh-oqs.c`, `oqs-utils.c`, `oqs-utils.h`
+
+|Pure OQS key exchange
+|`kexoqs.c`
+
+|Hybrid KEX with ECDH
+|`kexoqsecdh.c`
+
+|Hybrid KEX with X25519
+|`kexoqsx25519.c`
+
+|KEX registration and negotiation
+|`kex.c`, `kex.h`, `kexgen.c`, `kex-names.c`, `myproposal.h`
+
+|SSH key and authentication paths
+|`sshkey.c`, `sshkey.h`, `sshconnect2.c`, `sshd-auth.c`, `ssh-keygen.c`
+
+|Windows build wiring
+|`contrib/win32/openssh/libssh.vcxproj`, `contrib/win32/openssh/paths.targets`, and related project files
+|===
+
+== Documents
+
+* xref:source-provenance.adoc[Source provenance] - identifies the actual Win32-OpenSSH source and the OQS contribution source.
+* xref:requirements.adoc[Requirements] - testable product and platform requirements.
+* xref:specifications.adoc[Technical specification] - architecture, build integration and protocol/key handling boundaries.
+* xref:acceptance-criteria.adoc[Acceptance criteria] - measurable pass/fail conditions.
+* xref:source-tests/README.adoc[L1 source tests] - direct algorithm-source unit-test registry, harness and cases.
+* xref:api-tests/README.adoc[L2 API tests] - public liboqs API test registry and planned harness contract.
+* xref:integration-tests/README.adoc[L3 integration tests] - OpenSSH OQS adapter test registry and planned harness contract.
+* xref:acceptance-tests.adoc[L4 acceptance tests] - product-boundary procedures, current evidence state and gaps.
+* xref:run-tests.ps1[Aggregate test runner] - executes the available L1 and L4 suites and reports missing L2/L3 harnesses as NOT_IMPLEMENTED.
+* xref:traceability.adoc[Traceability] - requirement-to-code-to-test mapping.
+* xref:test-decomposition.adoc[Test decomposition and traceability] - the four-level L1 -> L2 -> L3 -> L4 verification hierarchy and supporting evidence relationships.
+* README-oqs-original.md and the other *-oqs-original files - verbatim README variants from oqs-upstream/OQS-v10, retained with explicit source provenance.
+
+== Running the layered test suite
+
+From the repository root, run:
+
+[source,powershell]
+----
+.\post-quantum\run-tests.ps1
+----
+
+The runner executes L1 source tests, records L2 and L3 as NOT_IMPLEMENTED until their harnesses exist, and executes the implemented L4 product acceptance scenario. It writes one aggregate `results.json` plus separate per-level evidence under `post-quantum/results/run-*/`. Individual L1 and L4 reports and logs are retained in their respective subdirectories.
+
+=== Evidence directories
+
+Each execution should use a new, run-specific directory. L4 acceptance runs and their detailed build/operation artifacts belong under `post-quantum/acceptance/results/run-<run-id>/`. The directory contains the top-level `results.json` report and any logs, build outputs, intermediate files and supporting artifacts produced by that run. For example, the MAYO5 stack-boundary run uses `post-quantum/acceptance/results/run-20261219-8MiB-shared-default-01/`.
+
+Use a fresh run ID for every execution: some report writers can overwrite an existing `results.json` even though the MAYO5 boundary harness and aggregate runner reject an existing run directory. This is distinct from the aggregate runner output at `post-quantum/results/run-<run-id>/` and the L1 source-test output at `post-quantum/source-tests/results/`. Do not mix evidence from these three scopes.
+
+The aggregate result is never green while a required level or registered test is unimplemented. Current expected outcomes include the known L1 MAYO5 stack regression as EXPECTED_FAIL and the L4 product stack acceptance result as its independently observed PASS or FAIL. A missing test harness is not treated as a passing test.
+
+== Status and interpretation
+
+These documents are an initial engineering baseline, not a declaration that every requirement has passed. Each result is labelled as one of:
+
+* PASS - a result is supported by a recorded execution result.
+* FAIL - an executed test failed.
+* EXPECTED TO FAIL - a test is expected to fail because of a known limitation or defect; the observed result must still be recorded.
+* UNEXPECTED PASS - a test marked EXPECTED TO FAIL passed; this requires review before the expectation is removed.
+* NOT RUN - no execution has been performed.
+* NOT VERIFIED - an assertion or historical result lacks sufficient evidence for the current source state.
+* QUARANTINED - a test is intentionally excluded pending an identified environment or harness issue. A quarantined test is not a pass.
+
+Historical build and unit-test results are called out as historical until rerun against the current worktree. Do not infer end-to-end SSH support from key-generation or unit-test success.
+
+== Feature support files
+
+* scripts/ - OQS build and dependency scripts.
+* templates/ - source-generation templates for the OQS integration.
+* tests/ - OQS shell and connection-test harnesses.
+
+\n

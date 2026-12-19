@@ -1,0 +1,162 @@
+= L1 MAYO source-level tests
+
+== Purpose
+
+This harness implements the first source-level test slice for T-OQS-SOURCE-UNIT-001.
+It compiles the pinned liboqs MAYO implementation sources directly and calls the
+component-level functions declared by `mayo.h` and implemented in `mayo.c`.
+The test calls the MAYO component signing API directly. It does not call the PQClean crypto_sign_* wrappers in api.c, the public OQS_SIG API, the liboqs oqs or oqs-internal target, the product oqs.dll, or OpenSSH.
+
+
+The compiled component sources are `aes_glue.c`, `arithmetic.c`, `mayo.c`, and
+`params.c`, matching the pinned MAYO variant implementation while intentionally
+excluding `api.c`. The test links the algorithm objects, liboqs common objects
+for AES and system randomness, and the matching XKCP low-level Keccak objects
+used by SHAKE.
+
+The test exercises the component boundary end to end:
+
+. `mayo_keypair()` creates the compact public and secret keys.
+. `mayo_sign_signature()` receives the compact secret key and produces a detached signature.
+. The test requires `MAYO_OK` and the parameter-set signature length.
+. `mayo_verify()` must accept the signature for the original message.
+. `mayo_verify()` must reject the same signature for a modified message.
+. `mayo_verify()` must reject a modified signature for the original message.
+
+The verifier is also called directly from the MAYO component. The checks do not
+claim that one execution covers every function or branch in `mayo.c`; coverage
+measurement and broader input scenarios remain separate work.
+
+== Cases
+
+[cols="1,1,1,2",options="header"]
+|===
+|Case |PE stack reserve |Expected baseline |Purpose
+
+|MAYO2-SOURCE-1M
+|1 MiB
+|PASS
+|Positive control; direct MAYO component keygen/sign/verify, modified-message rejection and modified-signature rejection.
+
+|MAYO5-SOURCE-1M
+|1 MiB
+|EXPECTED_FAIL (0xC00000FD)
+|Known regression; direct component key generation must pass, then `mayo_sign_signature()` reproduces the stack overflow.
+
+|MAYO5-SOURCE-2M
+|2 MiB
+|PASS
+|Diagnostic control proving that the same direct component test completes when the PE stack reserve is increased.
+|===
+
+The 2 MiB cases are diagnostic only. They do not replace the 1 MiB baseline or
+change the product DLL acceptance verdict.
+
+EXPECTED_FAIL is a controlled baseline state, not a passing algorithm
+correctness result. If the 1 MiB MAYO5 case starts passing, the runner reports
+UNEXPECTED_PASS / REVIEW_REQUIRED; update the expected state only after
+reviewing the source and build changes.
+
+== Run
+
+Use the exact pinned liboqs source tree. The runner verifies the commit from
+the vcpkg source-directory suffix or a Git checkout. It auto-detects clang-cl,
+CMake, Ninja, the Windows SDK resource compiler and manifest tool from the
+neighboring x64-clang-rel/CMakeCache.txt when available.
+
+[source,shell]
+----
+py -3 post-quantum\\source-tests\\run.py --liboqs-source "C:\\Projects\\vcpkg\\buildtrees\\liboqs\\src\\966ec23244-e2af92273f.clean"
+----
+
+Optional arguments include --compiler, --cmake, --ninja, --rc, --mt,
+--build-dir, --results-dir, --timeout, and --parallel. Build output is placed
+outside the repository under the system temporary directory by default.
+Per-case stdout/stderr, configure/build logs and results.json are written
+under post-quantum/source-tests/results/.
+
+== Interpretation
+
+* PASS: the direct MAYO component test completed all keygen/sign/verify checks.
+* EXPECTED_FAIL: MAYO5 reached the known stack overflow during
+  `mayo_sign_signature()` at the exact 1 MiB PE reserve, after key generation passed.
+* UNEXPECTED_PASS: the known failure did not reproduce; investigate before
+  changing the baseline.
+* FAIL, TIMEOUT, or BUILD_FAILED: the expected source-level behavior was
+  not established.
+
+The harness keeps source-level evidence separate from L2 public OQS API,
+L3 OpenSSH adapter, and L4 product DLL acceptance.
+
+== Randomness and dependency visibility
+
+The `mayo_sign_signature()` interface exposes the parameter set, output
+buffers, message and compact secret key, but it does not expose the source of
+randomness as an explicit argument. MAYO obtains random bytes through the
+internal `randombytes()` dependency, supplied by the linked liboqs common code.
+Randomness is therefore an implicit input introduced inside the call chain.
+
+For a reproducible test model, treat the random byte stream as an additional
+input:
+
+[source]
+----
+signature = F(message, secret_key, random_byte_stream, build_parameters)
+----
+
+The build parameters are fixed by the compiled source and configuration; they
+are not hidden runtime inputs. The random byte stream is different: it varies
+between executions and is not visible in the function signature. Controlling
+or injecting that dependency would make individual executions easier to
+reproduce and would make the algorithm's dependency boundary clearer.
+
+This affects more than testability. It also complicates reasoning about the
+algorithm and formal verification: the complete input model and its assumptions
+are less explicit, and the RNG dependency must be discovered by tracing the
+transitive call chain. A verification effort must account for the random byte
+stream explicitly, even though the current function interface does not expose it.
+
+This is a testability and verifiability observation, not a change to the MAYO
+implementation. The current harness uses the linked liboqs common randomness
+implementation; it does not yet provide an explicit deterministic RNG input or
+claim to enumerate every possible transitive runtime dependency.
+
+
+== Stack allocation and platform limits
+
+Large automatic objects (including large local arrays and structures) are commonly
+placed in the thread's stack frame by the compiler. This is not a portable way to
+obtain a large or reliably available workspace: stack capacity and layout are
+platform-, executable-, thread- and configuration-dependent. The C language does
+not guarantee a particular stack size or even require automatic objects to be
+implemented using a machine stack.
+
+The library requirements do not currently specify a minimum stack size for MAYO5 signing or a supported stack/resource contract for the operation. The MAYO5 implementation uses large automatic objects across nested calls, but the library does not set or raise the process stack limit (RLIMIT_STACK on Linux), reserve additional stack for the calling thread, or otherwise ensure that the required stack capacity is available. Consequently, successful execution depends on the stack configuration supplied by the application/runtime, without an explicit library requirement telling the caller what capacity to provide.
+
+Do not assume that a process has an 8 MiB stack merely because that is a common
+Linux default on some systems. Linux limits vary by distribution, shell limits,
+service manager, container/runtime configuration and thread creation attributes.
+The main thread is commonly affected by `RLIMIT_STACK` (inspect with `ulimit -s`
+and `ulimit -Hs`); pthread-created threads can have separately configured stack
+sizes. A Linux host or worker can therefore have a 1 MiB stack, or another value,
+just as it can have a larger default. The actual target environment must be
+measured rather than inferred from the operating-system name.
+
+Windows also uses per-thread stack reservations with pages committed as needed
+within the reserved range. The reserve is not universally 1 MiB: it is determined
+by executable/linker settings and can be overridden when a thread is created.
+For this investigation, the tested Windows executable had a 1 MiB PE stack
+reserve. The normal MAYO5 signing path used 1,150,936 bytes across the two large
+consecutive frames (`mayo_sign_signature()` and `sign_signature_internal()`),
+then failed with `0xC00000FD` while probing the second frame. Increasing the
+reserve to 2 MiB allowed the source-level test to complete; this is diagnostic
+evidence for that build, not a portable sizing recommendation.
+
+Consequently, neither 'Linux means 8 MiB' nor 'Windows means 1 MiB' is a safe
+assumption. Check the effective stack limit and per-thread configuration on
+every target platform and in the actual process/thread that runs the algorithm.
+Avoid designs whose correctness depends on a large implicit stack budget. Prefer
+an explicit workspace supplied by the caller, or deliberate heap allocation with
+clear ownership, sizing, error handling and secure cleanup where secret material
+is involved. Keep stack-usage measurements and runtime tests in the target
+configuration as part of validation.

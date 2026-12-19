@@ -1,0 +1,111 @@
+= Test Decomposition and Traceability
+:toc:
+:toclevels: 4
+:sectnums:
+
+== Purpose and scope
+
+This document defines the four-level verification hierarchy and shows which lower-level tests support each L4 product acceptance test. Each level has its own test registry and runner; the aggregate runner orchestrates the implemented suites and reports missing harnesses as NOT_IMPLEMENTED. This document does not replace or redefine requirements, technical specifications or acceptance criteria.
+
+Acceptance-test definitions and their execution evidence remain in xref:acceptance-tests.adoc[Acceptance tests]. This document references those tests and connects them to the lower-level tests that provide supporting evidence.
+
+== Four-level test model
+
+The verification hierarchy contains exactly four levels. Execution proceeds from L1 through L4 in the aggregate runner; lower-level evidence never substitutes for a higher-level result:
+
+[cols="1,2,4"]
+|===
+|Level |Test type |Boundary under test
+
+|L4
+|Acceptance
+|The delivered product boundary: the actual WPQ-OpenSSH executable and runtime dependencies, exercised as a user would use them.
+
+|L3
+|Integration
+|Integration between OpenSSH and liboqs, including the OpenSSH OQS adapter and its interaction with real liboqs operations.
+
+|L2
+|API
+|The public liboqs API, such as `OQS_SIG` and `OQS_KEM`, tested independently of the OpenSSH adapter and the delivered product DLL.
+
+|L1
+|Unit
+|Focused algorithm implementation code, tested directly at source level without the public OQS API, product DLL or OpenSSH runtime.
+|===
+
+== How the hierarchy is represented
+
+Each test level is represented by one nested AsciiDoc section-heading depth:
+
+* `==` - L4 acceptance test.
+* `===` - L3 integration test.
+* `====` - L2 API test.
+* `=====` - L1 unit test.
+
+The document title (`=`) is not a test level. The level label, test type and test ID belong in the same heading. This keeps the hierarchy at exactly four test levels without adding an extra heading for a category or test identifier.
+
+A lower-level test is nested under the higher-level test it supports. The nesting expresses verification traceability and supporting evidence; it does not mean that one test literally invokes another. Each test executes at its own boundary. Passing a lower-level test does not, by itself, prove that a higher-level test passes.
+
+A test may support more than one higher-level test when the same evidence is relevant to multiple verification objectives.
+
+*Current decomposition*
+
+== L4 - Acceptance test: T-OQS-DLL-STACK-001
+
+The existing acceptance test checks MAYO5 and ECDSA-P521+MAYO5 through the exact product `oqs.dll` and `ssh-keygen.exe` at the product's 1 MiB caller stack reserve.
+
+Definition, procedure, acceptance result and binary-level evidence: xref:acceptance-tests.adoc[T-OQS-DLL-STACK-001 definition and evidence].
+
+Current recorded result: **FAIL** at 1 MiB because signing terminates with `0xC00000FD`. The 2/4/8 MiB runs are diagnostic controls and do not change the acceptance result.
+
+=== L3 - Integration test: T-OQS-ADAPTER-001
+
+This planned test exercises the real OpenSSH-to-liboqs adapter using real liboqs operations, while isolating unrelated OpenSSH dependencies where necessary. It covers adapter dispatch, algorithm mapping, buffer and length handling, serialization boundaries, hybrid-component verification, error propagation and resource cleanup.
+
+Status: **NOT IMPLEMENTED**. The L3 registry and intended procedure are in xref:integration-tests/README.adoc[L3 integration-test registry].
+
+==== L2 - API test: T-OQS-API-001
+
+This planned test exercises the public liboqs API independently of the OpenSSH adapter and the delivered product DLL. It covers the applicable `OQS_SIG` and `OQS_KEM` operations, valid results and defined invalid-input handling.
+
+Status: **NOT IMPLEMENTED**. The L2 registry and intended procedure are in xref:api-tests/README.adoc[L2 API-test registry].
+
+===== L1 - Unit test: T-OQS-SOURCE-UNIT-001
+
+The implemented L1 harness compiles the pinned MAYO algorithm sources directly and exercises the component boundary below the public OQS API. It does not compile or call the PQClean `crypto_sign_*` wrappers in `api.c`.
+
+The component test in `source-tests/test_mayo_source.c` calls `mayo_keypair()`, `mayo_sign_signature()` and `mayo_verify()`. It checks successful signing and the parameter-defined signature length, valid verification, rejection of a modified message and rejection of a tampered signature.
+
+
+The production signing call path is:
+
+[source]
+----
+ssh_mayo5_sign() [OpenSSH: ssh-oqs.c]
+  -> oqs_sign() [OpenSSH: ssh-oqs.c]
+    -> OQS_SIG_sign() [liboqs public API]
+      -> sig->sign(...) [algorithm callback]
+        -> crypto_sign_signature() [MAYO: api.c]
+          -> mayo_sign_signature() [MAYO: mayo.c]
+            -> sign_signature_internal() [MAYO: mayo.c]
+----
+
+The call path describes implementation flow, not test invocation or complete coverage. The L1 component test provides evidence only for its own boundary.
+
+Status: **IMPLEMENTED AND EXECUTED**. The source-test runner records `PASS_WITH_EXPECTED_FAILURES`: MAYO2 passed at 1 MiB; MAYO5 reproduced the expected stack overflow at 1 MiB and passed the 2 MiB diagnostic run. This source-level result does not change the L4 product acceptance result.
+
+Test implementation, case registry and run instructions: xref:source-tests/README.adoc[L1 source-test registry].
+
+== Relationship to the other verification documents
+
+The documents have distinct responsibilities:
+
+* xref:requirements.adoc[Requirements] define what the product and platform must do.
+* xref:specifications.adoc[Technical specification] describes the architecture and implementation boundaries.
+* xref:acceptance-criteria.adoc[Acceptance criteria] define measurable conditions for acceptance.
+* xref:acceptance-tests.adoc[Acceptance tests] define the L4 test procedures and retain their execution evidence.
+* This document, **Test Decomposition and Traceability**, connects each L4 acceptance test to the supporting L3, L2 and L1 tests.
+* xref:traceability.adoc[Traceability matrix] maps requirements to implementation anchors, acceptance criteria and test IDs.
+
+The hierarchy is extended as lower-level test harnesses are implemented. A planned or unimplemented test must remain labelled as such; documenting a level does not count as executing it.

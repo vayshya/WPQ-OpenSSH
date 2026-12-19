@@ -1,0 +1,12 @@
+{
+  "name": "liboqs",
+  "version-string": "0.17.0-dev",
+  "description": "Open Quantum Safe post-quantum cryptographic library, built without an OpenSSL backend.",
+  "homepage": "https://github.com/open-quantum-safe/liboqs",
+  "license": "MIT",
+  "supports": "windows",
+  "dependencies": [
+    { "name": "vcpkg-cmake", "host": true },
+    { "name": "vcpkg-cmake-config", "host": true }
+  ]
+}

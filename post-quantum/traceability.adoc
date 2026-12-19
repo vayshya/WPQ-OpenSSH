@@ -1,0 +1,172 @@
+= Post-Quantum Feature Traceability Matrix
+:toc:
+:sectnums:
+
+== Requirement to implementation and test
+
+[cols="1,3,2,2"]
+|===
+|Requirement |Implementation / source anchor |Acceptance criterion |Test
+
+|BASE-001, BASE-002
+|`version.h`; inherited OpenSSH protocol core; baseline commit in `source-provenance.adoc`
+|AC-WIN-001, AC-REG-001
+|T-BUILD-001, T-INTEROP-001, T-WIN-001
+
+|WIN-001, WIN-002, WIN-003
+|`contrib/win32/openssh/OpenSSH-build.ps1`; `OpenSSHBuildHelper.psm1`; Visual Studio solution/projects
+|AC-BUILD-001, AC-WIN-001, AC-WIN-002
+|T-BUILD-001
+
+|WIN-004, WIN-007, WIN-008
+|`contrib/win32/openssh/OpenSSHTestHelper.psm1`; Windows compatibility and service code
+|AC-WIN-003, AC-WIN-004, AC-WIN-005, AC-REG-001
+|T-WIN-001
+
+|DEP-001, DEP-002, DEP-003, DEP-004
+|`vcpkg_overlay_ports/liboqs/vcpkg.json`; `portfile.cmake`; vcpkg triplets; `paths.targets`
+|AC-BUILD-001, AC-BUILD-002
+|T-BUILD-001
+
+|KEX-001
+|`myproposal.h`; `kex-names.c`; `kex.c`; `kexgen.c`
+|AC-KEX-001, AC-KEX-002
+|T-KEX-001, T-KEX-002
+
+|KEX-002
+|`kexoqs.c`
+|AC-KEX-001
+|T-KEX-001
+
+|KEX-003
+|`kexoqsecdh.c`; `kexoqsx25519.c`
+|AC-KEX-002
+|T-KEX-002
+
+|KEX-004, KEX-005
+|KEX proposal and negotiation paths; protocol algorithm registration
+|AC-NEG-001, AC-INT-001
+|T-KEX-002, T-INTEROP-001
+
+|SIG-001, SIG-002, SIG-003
+|`ssh-oqs.c`; `oqs-utils.c`; `oqs-utils.h`; `sshkey.c`; `sshkey.h`
+|AC-SIG-001, AC-SIG-002, AC-SIG-003
+|T-SIG-001, T-SIG-002
+
+|SIG-003
+|`ssh-oqs.c` hybrid signature implementation and component verification
+|AC-SIG-004
+|T-SIG-002
+
+|AUTH-001, AUTH-002
+|`sshconnect2.c`; `sshd-auth.c`; `ssh-oqs.c`
+|AC-AUTH-001, AC-AUTH-002
+|T-AUTH-001, T-AUTH-002
+
+|WIN-005, WIN-006
+|`libssh.vcxproj`; `unittest-crypto.vcxproj`; `paths.targets`; liboqs overlay
+|AC-BUILD-002
+|T-BUILD-001
+
+|TEST-001, TEST-002, TEST-003, DOC-001
+|`post-quantum/requirements.adoc`; `post-quantum/acceptance-criteria.adoc`; `post-quantum/acceptance-tests.adoc`; this matrix
+|All applicable criteria
+|All test cases and evidence records
+
+|SEC-001, SEC-002
+|Key cleanup and verification paths in `ssh-oqs.c`; release/security documentation
+|AC-SIG-003, AC-SIG-004, AC-SEC-001
+|T-SIG-002, T-AUTH-002, release review
+|===
+
+== Coverage gaps
+
+The following requirements currently have implementation anchors but no verified end-to-end evidence:
+
+* KEX-002 and KEX-003: local client/server pure-PQ and hybrid exchange.
+* SIG-002 and SIG-003: complete signing/verification and negative cases for all enabled key types.
+* AUTH-001 and AUTH-002: successful and rejected PQ user authentication.
+* KEX-005 and AUTH-003: external interoperability.
+* WIN-004 and WIN-007: full regression coverage for Windows agent, setup, service, scp and sftp paths.
+
+Source presence is not acceptance evidence. Update this section only when corresponding tests and evidence records are complete.
+
+== OQS DLL runtime contract traceability
+
+[cols="1,3,2,2"]
+|===
+|Requirement |Implementation / source anchor |Acceptance criterion |Test
+
+|OQS-DLL-001
+|Pinned MAYO5 implementation; exact product +oqs.dll+; real linker-built +ssh-keygen.exe+ stack-reserve variants
+|AC-OQS-DLL-001, AC-OQS-DLL-005
+|T-OQS-DLL-STACK-001
+
+|OQS-DLL-002
+|Pinned liboqs MAYO5 implementation; +oqs.dll+; +ssh-oqs.c+; shipped +ssh-keygen.exe+ caller PE reserve
+|AC-OQS-DLL-002
+|T-OQS-DLL-STACK-001
+
+|OQS-DLL-003
+|vcpkg liboqs overlay, build outputs and acceptance evidence metadata
+|AC-OQS-DLL-006
+|T-OQS-DLL-STACK-001
+
+|OQS-DLL-004
+|liboqs MAYO5 workspace allocation and secure cleanup paths
+|AC-OQS-DLL-003
+|T-OQS-DLL-ALLOC-001
+
+|OQS-DLL-005
+|+paths.targets+ shared +OQSStackReserveBytes+ linker setting and stack-boundary build outputs
+|AC-OQS-DLL-005
+|T-OQS-DLL-STACK-001, T-OQS-DLL-CALLER-STACK-001
+|===
+
+T-OQS-DLL-STACK-001 is the normative MAYO5 boundary acceptance test. T-OQS-DLL-CALLER-STACK-001 verifies the shared 8 MiB caller reserve in the principal executable processes. It verifies the 1 MiB expected STATUS_STACK_OVERFLOW negative case, intermediate transition probes, and successful full operation at 2 MiB and above using real linker-built executables. The earlier linker comparison is superseded; the PE-header-patched test is retained only as legacy diagnostic evidence. Allocation-failure injection coverage and the complete enabled liboqs algorithm matrix remain separate coverage gates.
+
+
+== OQS test-layer traceability
+
+[cols="1,3,2,2"]
+|===
+|Requirement |Implementation / source anchor |Acceptance criterion |Test
+
+|OQS-TEST-001, OQS-TEST-006
+|post-quantum/source-tests/CMakeLists.txt, test_mayo_source.c and run.py; pinned MAYO source files; common and XKCP low-level objects
+|AC-OQS-UNIT-001, AC-OQS-FAST-001
+|T-OQS-SOURCE-UNIT-001
+
+|OQS-TEST-002
+|Pinned liboqs public API and focused directly linked/static test target
+|AC-OQS-API-001
+|T-OQS-API-001
+
+|OQS-TEST-003
+|ssh-oqs.c, SSH key integration and native adapter harness linked to real liboqs test build
+|AC-OQS-ADAPTER-001, AC-OQS-DLL-003
+|T-OQS-ADAPTER-001
+
+|OQS-TEST-004
+|Exact product oqs.dll, ssh-keygen.exe and PE stack configuration
+|AC-OQS-DLL-001, AC-OQS-DLL-002
+|T-OQS-DLL-STACK-001
+
+|OQS-TEST-005
+|Separate test targets, result records and evidence for each OQS test level
+|All OQS source/API/adapter/DLL criteria
+|T-OQS-SOURCE-UNIT-001, T-OQS-API-001, T-OQS-ADAPTER-001, T-OQS-DLL-STACK-001, T-OQS-DLL-MATRIX-001
+
+|OQS-DLL-004
+|liboqs workspace allocation and secure cleanup paths
+|AC-OQS-DLL-003
+|T-OQS-DLL-ALLOC-001, T-OQS-ADAPTER-001
+|===
+
+== OQS source-level execution evidence
+
+T-OQS-SOURCE-UNIT-001 was executed on 2026-12-18 against liboqs revision b1cbbb105ca2e1822ccbf8e981cd7a966ec23244. MAYO2 passed at a verified 1 MiB PE stack reserve. MAYO5 reproduced the stack overflow during signing at a verified 1 MiB reserve (EXPECTED_FAIL, 0xC00000FD) and passed the diagnostic run at 2 MiB. The complete JSON and process logs are stored under post-quantum/source-tests/results/run-20261218-203021/.
+
+This source-level result is independent of T-OQS-DLL-STACK-001: the product DLL acceptance remains FAIL until the exact shipped binary passes its own acceptance test.
+
+The shared Windows x64 Release +paths.targets+ configuration was subsequently set to an 8 MiB caller stack reserve for executable projects importing the shared settings. On 2026-12-19, the rebuilt shipped +bin/x64/Release/ssh-keygen.exe+ was verified from its PE header at 8,388,608 bytes (commit 4,096 bytes). Its SHA-256 is +16c8b2cc87fc735af892fc33cb69acc727d984fdf00a2a1b1fb8df09e9d7ef47+; the paired +oqs.dll+ SHA-256 remains +91954b88808de31ac29241efd0387f778834f7ad0e5a163a2dcc4f3053d36459+. The canonical +T-OQS-DLL-STACK-001+ rerun passed all 16 cases (4 EXPECTED_FAIL negative/boundary cases and 12 PASS cases), with product-support status +STACK_RESERVE_GATE_PASS_FULL_PRODUCT_MATRIX_REQUIRED+. The actual shipped executable separately passed key generation, signing and verification for both MAYO5 variants. Smoke logs and public verification artifacts are under +post-quantum/acceptance/results/run-20261219-product-smoke-8MiB-shared-default/+; private test keys were removed.

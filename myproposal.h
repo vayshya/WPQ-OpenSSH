@@ -24,22 +24,29 @@
  * THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#define KEX_SERVER_KEX	\
-	"mlkem768x25519-sha256," \
-	"sntrup761x25519-sha512," \
-	"sntrup761x25519-sha512@openssh.com," \
-	"curve25519-sha256," \
-	"curve25519-sha256@libssh.org," \
-	"ecdh-sha2-nistp256," \
-	"ecdh-sha2-nistp384," \
-	"ecdh-sha2-nistp521"
+#define KEX_SERVER_KEX \
+    "mlkem768x25519-sha256," \
+    "sntrup761x25519-sha512," \
+    "sntrup761x25519-sha512@openssh.com," \
+    "curve25519-sha256," \
+    "curve25519-sha256@libssh.org," \
+    "ecdh-sha2-nistp256," \
+    "ecdh-sha2-nistp384," \
+    "ecdh-sha2-nistp521," \
+    "mlkem768nistp256-sha256," \
+    "mlkem512-sha256," \
+    "mlkem768-sha256," \
+    "mlkem1024-sha384," \
+    "x25519-ml-kem-512-sha256@openquantumsafe.org," \
+    "ecdh-nistp256-ml-kem-512-sha256@openquantumsafe.org," \
+    "mlkem1024nistp384-sha384," \
+    "sntrup761-sha512"
 
 #define KEX_CLIENT_KEX KEX_SERVER_KEX "," \
-	"diffie-hellman-group-exchange-sha256," \
-	"diffie-hellman-group16-sha512," \
-	"diffie-hellman-group18-sha512," \
-	"diffie-hellman-group14-sha256"
-
+    "diffie-hellman-group-exchange-sha256," \
+    "diffie-hellman-group16-sha512," \
+    "diffie-hellman-group18-sha512," \
+    "diffie-hellman-group14-sha256"
 #define	KEX_DEFAULT_PK_ALG	\
 	"ssh-ed25519-cert-v01@openssh.com," \
 	"ecdsa-sha2-nistp256-cert-v01@openssh.com," \
@@ -50,6 +57,7 @@
 	"webauthn-sk-ecdsa-sha2-nistp256-cert-v01@openssh.com," \
 	"rsa-sha2-512-cert-v01@openssh.com," \
 	"rsa-sha2-256-cert-v01@openssh.com," \
+	"ssh-mldsa-87,ssh-mldsa-65,ssh-mldsa-44," \
 	"ssh-mldsa44-ed25519-cert," \
 	"ssh-ed25519," \
 	"ecdsa-sha2-nistp256," \

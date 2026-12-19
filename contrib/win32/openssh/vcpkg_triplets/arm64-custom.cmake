@@ -5,7 +5,7 @@ set(VCPKG_CXX_FLAGS "/Qspectre /W3")
 set(VCPKG_C_FLAGS "/Qspectre /W3")
 set(VCPKG_LINKER_FLAGS "/guard:cf /DYNAMICBASE")
 
-if(${PORT} MATCHES "libressl")
+if(${PORT} MATCHES "libressl|liboqs")
 	set(VCPKG_CRT_LINKAGE dynamic)
 	set(VCPKG_LIBRARY_LINKAGE dynamic)
 else()

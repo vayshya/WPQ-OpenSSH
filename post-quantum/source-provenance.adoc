@@ -1,0 +1,77 @@
+= Post-Quantum Feature Source Provenance and Baseline
+:toc:
+:sectnums:
+
+== Verified repository chain
+
+[cols="1,3"]
+|===
+|Role |Repository / evidence
+
+|This working fork (`origin`)
+|`https://github.com/vayshya/WPQ-OpenSSH.git`
+
+|Windows platform source (`upstream`)
+|`https://github.com/PowerShell/openssh-portable.git`, branch `latestw_all`
+
+|PQ integration reference (`oqs-upstream`)
+|`https://github.com/open-quantum-safe/openssh.git`, branch `OQS-v10`
+
+|Portable OpenSSH upstream of the PowerShell fork
+|`https://github.com/openssh/openssh-portable`
+|===
+
+The local Git configuration was inspected in `C:\Projects\WPQ-OpenSSH`. The remotes above are the actual configured URLs, not inferred from README links.
+
+== Exact source baseline
+
+At inspection time:
+
+* Current branch: `wpq/oqs-integration`.
+* `HEAD`: `588d479731d60973ff1a5a4e6b2b18b55667c188`.
+* Commit subject: `Merge pull request #883 from tgauth/merge-v10.6P1`.
+* `upstream/latestw_all` resolves locally to the same commit.
+* `git merge-base HEAD upstream/latestw_all` also returned that same commit.
+* `origin/HEAD` points to `origin/latestw_all`.
+
+Therefore the project is not based directly on the old `PowerShell/Win32-OpenSSH` repository's release/wiki repository, nor directly on the generic `openssh/openssh-portable` master branch. Its Windows-specific source baseline is the active PowerShell `openssh-portable` fork, `latestw_all`, at the exact commit above.
+
+The merge commit has two parents. The source identity above is established by the local configured remote, branch ref and commit equality; this document does not attempt to reinterpret the upstream merge's internal parent history.
+
+== What the public project documentation says
+
+* The PowerShell `Win32-OpenSSH` repository states that active Windows development moved to `PowerShell/openssh-portable`. See https://github.com/PowerShell/Win32-OpenSSH.
+* The PowerShell build wiki instructs developers to clone `PowerShell/openssh-portable` and check out `latestw_all`. See https://github.com/PowerShell/Win32-OpenSSH/wiki/Building-OpenSSH-for-Windows-(using-LibreSSL-crypto).
+* The PowerShell portable repository identifies itself as a fork of `openssh/openssh-portable` and states that Win32-OpenSSH releases and wiki are managed in the PowerShell Win32 repository. See https://github.com/PowerShell/openssh-portable/tree/latestw_all.
+* The PowerShell Win32-OpenSSH repository describes itself as the Win32 port and directs active development to the portable fork. See https://github.com/PowerShell/Win32-OpenSSH.
+
+These links describe project ownership and repository roles. The exact commit identity for this checkout comes from the local Git evidence above.
+
+== OQS source is a separate layer
+
+The `oqs-upstream` remote is the upstream source for the experimental Open Quantum Safe integration. It is not the Windows platform source.
+
+The OQS README in the integration source describes an experimental OpenSSH 10.4-based fork and its Linux/autoconf workflow. This checkout's Windows source baseline is OpenSSH for Windows 10.6, as shown by `version.h` and the PowerShell `latestw_all` baseline. Consequently:
+
+* Do not treat the OQS README's 10.4 algorithm matrix or Linux commands as a specification for this Windows build.
+* Determine enabled algorithms from this checkout's code, liboqs build options and the resulting binaries.
+* Preserve the Windows build, packaging and test harness as the platform baseline.
+* Use OQS source and protocol drafts as design references only where they match the actual integrated code.
+
+== Current worktree state at inspection
+
+The worktree was not clean. Numerous source, project, dependency and OQS files were already staged or modified. In particular, the staged integration includes Windows project wiring, the liboqs overlay port, OQS KEX/signature sources and OQS test files.
+
+No Git cleanup, reset, merge, rebase, fetch, checkout or commit was performed during this documentation pass. The original staged state must remain intact.
+
+== Source-of-truth precedence
+
+When sources disagree, use this order:
+
+. Actual source and project files at the recorded commit/worktree.
+. Windows build scripts, project files, dependency manifests and test harness.
+. PowerShell Win32-OpenSSH build documentation and CI configuration.
+. OQS implementation source and its documentation, for the PQ layer only.
+. Generic Portable OpenSSH documentation for protocol semantics that remain applicable.
+
+Record the exact revision whenever an external source or dependency is used to justify a requirement.

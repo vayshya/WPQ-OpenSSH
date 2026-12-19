@@ -1,0 +1,216 @@
+= Post-Quantum Feature Technical Specification
+:toc:
+:sectnums:
+
+== System context
+
+The implementation has three source layers:
+
+. Portable OpenSSH protocol and cryptographic core.
+. PowerShell Win32-OpenSSH platform layer: Windows compatibility, Visual Studio projects, build/package scripts, Windows test harness and service integration.
+. OQS extension: liboqs-backed key types, signatures, KEX implementations and their Windows build wiring.
+
+The Windows source of truth is the PowerShell `openssh-portable` `latestw_all` baseline documented in xref:source-provenance.adoc[]. The OQS fork is a separate implementation reference, not the Windows platform parent.
+
+== Build and dependency architecture
+
+=== Windows build entry point
+
+The checked-in Windows build entry point is:
+
+[source,powershell]
+----
+.\contrib\win32\openssh\OpenSSH-build.ps1 -NativeHostArch x64 -Configuration Release
+----
+
+The script orchestrates bootstrap, MSBuild, packaging and copying unit-test binaries. It accepts `x86`, `x64`, `arm64` and `arm` architectures and `Debug` or `Release` configurations. This project documents x64 Release as the primary target; other architectures require separate evidence.
+
+The helper module `contrib/win32/openssh/OpenSSHBuildHelper.psm1` selects Visual Studio/MSBuild, builds the solution, packages outputs and locates runtime dependencies. The script may require an elevated PowerShell session because the upstream helper can modify machine-level build prerequisites. The build must be run only in the isolated project tree.
+
+=== Dependency chain
+
+* vcpkg manifest and overlay ports manage Windows dependencies.
+* The liboqs overlay pins source commit `b1cbbb105ca2e1822ccbf8e981cd7a966ec23244`.
+* The overlay builds liboqs as a shared library, disables its OpenSSL backend and applies a compiler-frontend compatibility adjustment for Qruov's forced include.
+* The inspected options explicitly enable `OQS_ENABLE_KEM_ML_KEM`, `OQS_ENABLE_SIG_ML_DSA` and `OQS_ENABLE_SIG_QRUOV`; they disable BIKE, SDITH and SQISign. Other liboqs defaults must be read from the pinned revision and build output, not inferred from this short list.
+* `paths.targets` links `oqs.lib`. The build helper checks for the corresponding `oqs.dll` runtime and associated artifacts.
+
+The enabled build options do not, by themselves, prove that every algorithm has an SSH key type or is advertised by the final binaries. Runtime capability discovery and test evidence are authoritative.
+
+== OQS implementation map
+
+[cols="1,2,3"]
+|===
+|Area |Source files |Responsibility
+
+|Signature and SSH key integration
+|`ssh-oqs.c`, `oqs-utils.c`, `oqs-utils.h`
+|PQ/hybrid key implementation, key material handling, signing and verification helpers.
+
+|Pure OQS KEX
+|`kexoqs.c`
+|OQS KEX method implementation.
+
+|ECDH hybrid KEX
+|`kexoqsecdh.c`
+|OQS KEM combined with ECDH.
+
+|X25519 hybrid KEX
+|`kexoqsx25519.c`
+|OQS KEM combined with X25519.
+
+|Core KEX integration
+|`kex.c`, `kex.h`, `kexgen.c`, `kex-names.c`, `myproposal.h`
+|KEX method registration, negotiation, dispatch and proposal construction.
+
+|Key and authentication integration
+|`sshkey.c`, `sshkey.h`, `sshconnect2.c`, `sshd-auth.c`, `ssh-keygen.c`
+|SSH key type registration, client authentication and server-side verification paths.
+
+|Windows build wiring
+|`contrib/win32/openssh/libssh.vcxproj`, `paths.targets`
+|Compile OQS sources and link the liboqs import library.
+
+|Windows crypto unit tests
+|`contrib/win32/openssh/unittest-crypto.vcxproj`
+|Compile ML-DSA, ML-KEM and hybrid ML-DSA/EdDSA test sources.
+|===
+
+This is a source map, not proof that all listed flows pass end-to-end.
+
+== Protocol and algorithm rules
+
+* The exact SSH algorithm identifiers are those registered by this source tree and reported by the built binaries.
+* The client and server must negotiate the same KEX and host-key/signature algorithms. A successful key generation command does not prove negotiation.
+* KEX acceptance requires an actual client-server exchange and evidence of the negotiated algorithm from verbose protocol logs.
+* Authentication acceptance requires a real SSH user-authentication exchange. Host-key signature negotiation alone is not client user authentication.
+* Hybrid KEX and hybrid signatures must be tested independently; one does not imply the other.
+* Interoperability is directional and peer-specific. Record the external implementation/version and the exact algorithm pair tested.
+* The OQS README refers to an IETF hybrid SSH KEX draft. That draft is a protocol reference, not a substitute for verifying this implementation's actual algorithm identifiers and wire behaviour.
+
+== Key material lifecycle
+
+The key integration must preserve the SSH key lifecycle across:
+
+* generation;
+* public-key export and import;
+* private-key save/load where supported;
+* deep copy and equality comparison;
+* signing and verification;
+* malformed/truncated input handling;
+* destruction and secret-buffer cleanup.
+
+Tests must cover both PQ-only and hybrid key types where enabled. File-format compatibility must be checked against actual output, not assumed from a successful `ssh-keygen` exit code.
+
+== Windows test architecture
+
+The repository's `OpenSSHTestHelper.psm1` exposes separate test paths:
+
+* `Invoke-OpenSSHUnitTest` — runs the built `unittest-*.exe` binaries and aggregates their output.
+* `Invoke-OpenSSHE2ETest -pri CI` — runs Pester CI-tagged end-to-end tests.
+* `Invoke-OpenSSHSetupTest` — runs setup-tagged Pester tests.
+* `Invoke-OpenSSHUninstallTest` — runs uninstall-tagged Pester tests.
+* `Invoke-OpenSSHBashTests` — runs the applicable shell regression scripts through Cygwin when available.
+
+The unit-test helper imports Pester 4.x for Pester tests because the checked-in harness notes incompatibility with Pester 5.x. These test categories have different purposes and results must be reported separately.
+
+OQS-specific unit sources currently wired into the Windows crypto test project include `test_mldsa.c`, `test_mlkem.c` and `test_mldsa_eddsa.c`. The OQS directory also contains `oqs-test/run_tests.sh` and `oqs-test/try_connection.py`; these are upstream Bash/Python-oriented tests and are not automatically equivalent to a native Windows E2E run.
+
+== Runtime isolation
+
+All tests must use the binaries built in the project output tree, with an explicit executable path and isolated configuration, key files, host keys, logs and port. Do not use the inbox `C:\Windows\System32\OpenSSH` binaries implicitly. Do not install or replace a system service as part of a build-only acceptance test.
+
+== Known evidence boundary
+
+The project history records a successful Release build, nine unit-test suites with 1,055 tests, and several key-generation smoke tests. Those results are historical and are not automatically evidence for the present worktree after the last source edits. Full KEX, user authentication and interoperability remain separate unverified acceptance gates.
+
+== OQS DLL runtime contract
+
+=== Dependency and caller-stack boundary
+
+The OQS runtime dependency consists of the pinned liboqs source build, its Windows shared-library artifact +oqs.dll+, and the OpenSSH integration that calls its exported API. The calling process owns the thread stack; +oqs.dll+ cannot enlarge it. The x64 +ssh-keygen.exe+ baseline PE +SizeOfStackReserve+ is 1 MiB.
+
+The MAYO5 boundary test is intentionally a negative/positive resource-envelope test, not a test that requires every tested stack size to succeed:
+* At exactly 1 MiB, both +mayo5+ and +ecdsa_nistp521_mayo5+ must generate a key successfully, then signing must terminate with exactly Windows +STATUS_STACK_OVERFLOW+ (+0xC00000FD+). Verification is NOT RUN after that failure. This exact expected negative outcome is classified +EXPECTED_FAIL+ at the case level and contributes to an overall acceptance +PASS+ when all other assertions also pass.
+* At 2 MiB, 4 MiB, the exact liboqs reserve of 8,192,000 bytes, and 8 MiB, both algorithms must complete key generation, signing and verification.
+* The 1.125, 1.25 and 1.5 MiB probes locate the transition. Each must either produce the same exact +0xC00000FD+ signing overflow or complete the full operation sequence. Any other exit, exception, timeout or failed operation is a test failure.
+* A 1 MiB unexpected pass is +REVIEW_REQUIRED+, not an automatic acceptance pass: it means the observed boundary changed and the expected-negative contract needs deliberate review.
+
+The 1 MiB negative result is an explicit boundary control, not the product default. The shared Windows x64 Release +paths.targets+ configuration now defaults +OQSStackReserveBytes+ to 8,388,608 bytes (8 MiB), exceeding the validated 2 MiB minimum. The property remains overridable so the acceptance test can build isolated 1 MiB and intermediate variants. The shipped product executable is tested separately; the boundary matrix never rewrites the source product EXE or DLL.
+
+=== Resource and secret-lifecycle rules
+
+* Large algorithm workspaces must not be placed on the stack when their combined worst-case use can exhaust the supported caller reserve. Heap or explicitly managed workspace is acceptable only with checked allocation, complete error unwinding and secure clearing of secret-bearing data.
+* The supported product stack reserve must be explicit and measured from the actual caller PE header; a DLL's own build settings do not determine the caller thread's stack.
+* The contract covers key generation, signing and verification for every enabled signature type; KEM operations must be included in the applicable KEX acceptance coverage.
+* Evidence is bound to the exact executable/DLL hashes, liboqs revision, configuration, architecture and repository revision. Tests use isolated output and intermediate directories and never modify the original product DLL or executable.
+
+=== MAYO5 stack-boundary acceptance procedure
+
+For each of +mayo5+ and +ecdsa_nistp521_mayo5+, the native Windows test builds eight real x64 Release +ssh-keygen.exe+ variants: explicit 1 MiB negative control, 1.125 MiB, 1.25 MiB, 1.5 MiB, 2 MiB, 4 MiB, 8,192,000 bytes and 8 MiB. It verifies the actual MSBuild linker command/tlog and PE +SizeOfStackReserve+ for every variant before exercising the binary with the exact product +oqs.dll+.
+
+The 1 MiB test case asserts successful key generation, exact +0xC00000FD+ signing termination and verification NOT RUN. The four required-positive variants (2 MiB, 4 MiB, 8,192,000 bytes and 8 MiB) assert the complete keygen/sign/verify sequence. Intermediate probes assert one of those two fully classified outcomes. All temporary private keys must be removed, the copied runtime DLL hash must match the source DLL, and the original product EXE/DLL hashes must remain unchanged.
+
+== Layered OQS test architecture
+
+=== Test levels and isolation boundaries
+
+OQS tests are organized as a test pyramid. Each level answers a different question and has its own executable, evidence and acceptance state.
+
+[cols="1,3,3,2"]
+|===
+|Level |Subject under test |What it proves |What it does not prove
+
+|L1 - algorithm source unit
+|The selected algorithm implementation from the pinned liboqs source, invoked below the public OQS API.
+|Algorithm-local behaviour, input validation, cryptographic operation flow, boundary handling and error paths.
+|Public liboqs dispatch, DLL loading, OpenSSH adapter behaviour or SSH protocol behaviour.
+
+|L2 - liboqs API
+|The public OQS_SIG or OQS_KEM API backed by a focused directly linked test build.
+|Algorithm registration/metadata, object lifecycle, API parameter handling and end-to-end primitive operations through liboqs.
+|Windows DLL loading, OpenSSH key representation or SSH transport/authentication.
+
+|L3 - OpenSSH OQS adapter
+|The OQS-specific OpenSSH adapter, principally ssh-oqs.c and the relevant key integration paths.
+|Algorithm mapping, key/signature buffer contracts, serialization boundaries, hybrid composition, error propagation and cleanup at the OpenSSH-to-OQS boundary.
+|The exact shipped DLL runtime behaviour or a complete SSH session.
+
+|L4 - product DLL acceptance
+|The exact oqs.dll loaded by the product ssh-keygen.exe.
+|The shipped binary, Windows loader/runtime boundary, caller stack contract, and real product sign/verify path.
+|Full client/server KEX, user authentication or external interoperability.
+
+|L5 - SSH protocol and authentication acceptance
+|The built WPQ-OpenSSH client/server and external peers where applicable.
+|Negotiation, KEX, host-key signatures, user authentication and interoperability.
+|Internal algorithm-unit coverage unless separately run.
+|===
+
+A higher-level pass does not replace lower-level coverage, and a lower-level pass does not imply a higher-level pass. In particular, a statically linked API test cannot establish that the exact product DLL works under the product executable's stack reserve.
+
+=== Focused source and API test build
+
+The first implementation SHALL reuse the pinned liboqs source revision and its existing CMake/test conventions where they fit. Before adding a parallel framework, inspect the pinned revision's test targets and reuse its test utilities and registration mechanism. Add only focused targets needed for the Windows x64 test workflow.
+
+The source-level target SHALL compile the relevant algorithm implementation and a small test driver into a native test executable. It SHALL call the implementation below the public OQS_SIG dispatch layer. It SHALL not load oqs.dll, ssh-keygen.exe or any other OpenSSH executable. Where an algorithm's internal interface is not intended as a stable public API, keep the test coupled to the pinned source revision and record that coupling explicitly.
+
+The public-API target SHALL link a focused static/direct liboqs test build and exercise the public API. It SHALL not load the product DLL. It should reuse the same pinned source, compiler family, architecture and algorithm configuration as the product wherever practical, while keeping test-only instrumentation explicit.
+
+The initial algorithm selection is MAYO2 and MAYO5. MAYO2 is the positive control because the existing product-level experiments complete its sign/verify path at the 1 MiB caller stack reserve. MAYO5 is the regression target because its product DLL signing path currently overflows that reserve. After the focused targets are proven, expand coverage from a generated inventory of algorithms enabled in the pinned oqsconfig.h and actually exposed by the product; do not infer support from source presence alone.
+
+=== OpenSSH adapter test build
+
+The adapter test SHALL exercise the real adapter code and real liboqs operations. Test doubles may isolate unrelated OpenSSH services or state, but SHALL NOT fake the OQS primitive whose behaviour is being asserted. Cases SHALL include pure-PQ and hybrid dispatch where the adapter exposes them, exact and invalid lengths, malformed key material, signature tampering, component-wise hybrid verification failure, allocation/error propagation and cleanup.
+
+=== Shared test cases and evidence
+
+For signature algorithms, the common functional sequence is keypair generation, valid-message signing, valid-signature verification, modified-message rejection and modified-signature rejection. Add malformed/truncated inputs, boundary lengths, repeatability/resource-lifecycle checks and deterministic failure injection where the implementation exposes a safe seam. For KEM algorithms, use keypair generation, encapsulation, decapsulation, shared-secret equality and invalid-input/error cases.
+
+Every result SHALL record test ID, source revision, repository revision, architecture, compiler/toolset, build configuration, algorithm enablement, exact command, exit code, logs and generated artifact hashes. Secret key bytes and credentials SHALL never be included in evidence. Test fixtures and temporary secret material SHALL be removed or securely cleared as appropriate.
+
+=== Relationship to existing DLL acceptance
+
+T-OQS-DLL-STACK-001 is the normative stack-boundary acceptance test for the exact product oqs.dll and real linker-built ssh-keygen.exe variants. It SHALL assert the known lower-bound failure at 1 MiB: key generation succeeds, signing terminates with Windows STATUS_STACK_OVERFLOW (0xC00000FD), and verification is NOT RUN. It SHALL assert full key generation/signing/verification success for both mayo5 and ecdsa_nistp521_mayo5 at 2 MiB and every larger required reserve, including the exact liboqs value of 8,192,000 bytes. Intermediate reserves around the transition SHALL be executed and classified as either the same exact stack overflow or a complete successful operation sequence; any other failure is a test failure. The test SHALL verify actual linker commands and PE reserves and preserve original product artifacts. The former PE-header-patched 1 MiB test is non-normative legacy evidence only. Passing source/API/adapter tests SHALL NOT replace this boundary acceptance.
+
+The current stack investigation attributes the failure to large automatic workspaces in the pinned MAYO5 implementation. The source-level test is intended to shorten the diagnose/fix/retest loop; it is not itself proof that the stack defect is fixed in the shipped DLL.

@@ -168,6 +168,41 @@ do_kex_with_key(char *kex, char *cipher, char *mac,
 	server2->kex->kex[KEX_C25519_SHA256] = kex_gen_server;
 	server2->kex->kex[KEX_KEM_SNTRUP761X25519_SHA512] = kex_gen_server;
 	server2->kex->kex[KEX_KEM_MLKEM768X25519_SHA256] = kex_gen_server;
+	server2->kex->kex[KEX_KEM_MLKEM768ECDH_SHA256] = kex_gen_server;
+///// OQS_TEMPLATE_FRAGMENT_POINT_TO_KEX_GEN_SERVER_START
+	server2->kex->kex[KEX_KEM_FRODOKEM_640_AES_SHA256] = kex_gen_server;
+	server2->kex->kex[KEX_KEM_FRODOKEM_640_AES_X25519_SHA256] = kex_gen_server;
+	server2->kex->kex[KEX_KEM_FRODOKEM_976_AES_SHA384] = kex_gen_server;
+	server2->kex->kex[KEX_KEM_FRODOKEM_1344_AES_SHA512] = kex_gen_server;
+	server2->kex->kex[KEX_KEM_FRODOKEM_640_SHAKE_SHA256] = kex_gen_server;
+	server2->kex->kex[KEX_KEM_FRODOKEM_640_SHAKE_X25519_SHA256] = kex_gen_server;
+	server2->kex->kex[KEX_KEM_FRODOKEM_976_SHAKE_SHA384] = kex_gen_server;
+	server2->kex->kex[KEX_KEM_FRODOKEM_1344_SHAKE_SHA512] = kex_gen_server;
+	server2->kex->kex[KEX_KEM_KYBER_512_SHA256] = kex_gen_server;
+	server2->kex->kex[KEX_KEM_KYBER_512_X25519_SHA256] = kex_gen_server;
+	server2->kex->kex[KEX_KEM_KYBER_768_SHA384] = kex_gen_server;
+	server2->kex->kex[KEX_KEM_KYBER_1024_SHA512] = kex_gen_server;
+	server2->kex->kex[KEX_KEM_ML_KEM_512_SHA256] = kex_gen_server;
+	server2->kex->kex[KEX_KEM_ML_KEM_512_X25519_SHA256] = kex_gen_server;
+	server2->kex->kex[KEX_KEM_ML_KEM_768_SHA256] = kex_gen_server;
+	server2->kex->kex[KEX_KEM_ML_KEM_1024_SHA384] = kex_gen_server;
+	server2->kex->kex[KEX_KEM_NTRUPRIME_SNTRUP761_SHA512] = kex_gen_server;
+#ifdef WITH_OPENSSL
+#ifdef OPENSSL_HAS_ECC
+	server2->kex->kex[KEX_KEM_FRODOKEM_640_AES_ECDH_NISTP256_SHA256] = kex_gen_server;
+	server2->kex->kex[KEX_KEM_FRODOKEM_976_AES_ECDH_NISTP384_SHA384] = kex_gen_server;
+	server2->kex->kex[KEX_KEM_FRODOKEM_1344_AES_ECDH_NISTP521_SHA512] = kex_gen_server;
+	server2->kex->kex[KEX_KEM_FRODOKEM_640_SHAKE_ECDH_NISTP256_SHA256] = kex_gen_server;
+	server2->kex->kex[KEX_KEM_FRODOKEM_976_SHAKE_ECDH_NISTP384_SHA384] = kex_gen_server;
+	server2->kex->kex[KEX_KEM_FRODOKEM_1344_SHAKE_ECDH_NISTP521_SHA512] = kex_gen_server;
+	server2->kex->kex[KEX_KEM_KYBER_512_ECDH_NISTP256_SHA256] = kex_gen_server;
+	server2->kex->kex[KEX_KEM_KYBER_768_ECDH_NISTP384_SHA384] = kex_gen_server;
+	server2->kex->kex[KEX_KEM_KYBER_1024_ECDH_NISTP521_SHA512] = kex_gen_server;
+	server2->kex->kex[KEX_KEM_ML_KEM_512_ECDH_NISTP256_SHA256] = kex_gen_server;
+	server2->kex->kex[KEX_KEM_ML_KEM_1024_ECDH_NISTP384_SHA384] = kex_gen_server;
+#endif /* OPENSSL_HAS_ECC */
+#endif /* WITH_OPENSSL */
+///// OQS_TEMPLATE_FRAGMENT_POINT_TO_KEX_GEN_SERVER_END
 	server2->kex->load_host_public_key = server->kex->load_host_public_key;
 	server2->kex->load_host_private_key = server->kex->load_host_private_key;
 	server2->kex->sign = server->kex->sign;
@@ -241,9 +276,23 @@ kex_tests(void)
 	}
 # ifdef USE_MLKEM768X25519
 	do_kex("mlkem768x25519-sha256");
+	do_kex(KEX_MLKEM768NISTP256_SHA256);
 # endif /* USE_MLKEM768X25519 */
 # ifdef USE_SNTRUP761X25519
 	do_kex("sntrup761x25519-sha512");
 # endif /* USE_SNTRUP761X25519 */
 #endif /* WITH_OPENSSL */
+///// OQS_TEMPLATE_FRAGMENT_DO_KEXS_START
+	do_kex(KEX_ML_KEM_512_SHA256);
+	do_kex(KEX_ML_KEM_512_X25519_SHA256);
+	do_kex(KEX_ML_KEM_768_SHA256);
+	do_kex(KEX_ML_KEM_1024_SHA384);
+	do_kex(KEX_NTRUPRIME_SNTRUP761_SHA512);
+#ifdef WITH_OPENSSL
+#ifdef OPENSSL_HAS_ECC
+	do_kex(KEX_ML_KEM_512_ECDH_NISTP256_SHA256);
+	do_kex(KEX_ML_KEM_1024_ECDH_NISTP384_SHA384);
+#endif /* OPENSSL_HAS_ECC */
+#endif /* WITH_OPENSSL */
+///// OQS_TEMPLATE_FRAGMENT_DO_KEXS_END
 }

@@ -27,10 +27,11 @@ index 2630e26..128e32a 100644
  	set(MSVC_DISABLED_WARNINGS_LIST
  		"C4152" # nonstandard extension used: function/data pointer
  			# conversion in expression;
-@@ -205,7 +212,7 @@ if(MSVC)
+@@ -205,7 +212,8 @@ if(MSVC)
  		"C4204" # nonstandard extension used: non-constant aggregate
  			# initializer;
  		"C4706" # assignment within conditional expression;
++		"C4815" # MSVC warning: array member is not at end of structure
 -		"C4996" # The POSIX name for this item is deprecated. Instead,
 +		# do not disable - "C4996" # The POSIX name for this item is deprecated. Instead,
  			# use the ISO C and C++ conformant name;

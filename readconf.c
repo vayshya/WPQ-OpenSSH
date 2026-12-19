@@ -2970,6 +2970,36 @@ fill_default_options(Options * options)
 		    _PATH_SSH_CLIENT_ID_ED25519_SK, 0);
 		add_identity_file(options, "~/",
 		    _PATH_SSH_CLIENT_ID_MLDSA44_ED25519, 0);
+///// OQS_TEMPLATE_FRAGMENT_ADD_ID_FILES_START
+		add_identity_file(options, "~/", _PATH_SSH_CLIENT_ID_FALCON_512, 0);
+		add_identity_file(options, "~/", _PATH_SSH_CLIENT_ID_FALCON_1024, 0);
+		add_identity_file(options, "~/", _PATH_SSH_CLIENT_ID_SLH_DSA_PURE_SHA2_128F, 0);
+		add_identity_file(options, "~/", _PATH_SSH_CLIENT_ID_SLH_DSA_PURE_SHA2_256F, 0);
+		add_identity_file(options, "~/", _PATH_SSH_CLIENT_ID_ML_DSA_44, 0);
+		add_identity_file(options, "~/", _PATH_SSH_CLIENT_ID_ML_DSA_65, 0);
+		add_identity_file(options, "~/", _PATH_SSH_CLIENT_ID_ML_DSA_87, 0);
+		add_identity_file(options, "~/", _PATH_SSH_CLIENT_ID_MAYO_2, 0);
+		add_identity_file(options, "~/", _PATH_SSH_CLIENT_ID_MAYO_3, 0);
+		add_identity_file(options, "~/", _PATH_SSH_CLIENT_ID_MAYO_5, 0);
+#ifdef WITH_OPENSSL
+		add_identity_file(options, "~/", _PATH_SSH_CLIENT_ID_RSA3072_FALCON_512, 0);
+		add_identity_file(options, "~/", _PATH_SSH_CLIENT_ID_RSA3072_SLH_DSA_PURE_SHA2_128F, 0);
+		add_identity_file(options, "~/", _PATH_SSH_CLIENT_ID_RSA3072_ML_DSA_44, 0);
+		add_identity_file(options, "~/", _PATH_SSH_CLIENT_ID_RSA3072_MAYO_2, 0);
+#ifdef OPENSSL_HAS_ECC
+		add_identity_file(options, "~/", _PATH_SSH_CLIENT_ID_ECDSA_NISTP256_FALCON_512, 0);
+		add_identity_file(options, "~/", _PATH_SSH_CLIENT_ID_ECDSA_NISTP521_FALCON_1024, 0);
+		add_identity_file(options, "~/", _PATH_SSH_CLIENT_ID_ECDSA_NISTP256_SLH_DSA_PURE_SHA2_128F, 0);
+		add_identity_file(options, "~/", _PATH_SSH_CLIENT_ID_ECDSA_NISTP521_SLH_DSA_PURE_SHA2_256F, 0);
+		add_identity_file(options, "~/", _PATH_SSH_CLIENT_ID_ECDSA_NISTP256_ML_DSA_44, 0);
+		add_identity_file(options, "~/", _PATH_SSH_CLIENT_ID_ECDSA_NISTP384_ML_DSA_65, 0);
+		add_identity_file(options, "~/", _PATH_SSH_CLIENT_ID_ECDSA_NISTP521_ML_DSA_87, 0);
+		add_identity_file(options, "~/", _PATH_SSH_CLIENT_ID_ECDSA_NISTP256_MAYO_2, 0);
+		add_identity_file(options, "~/", _PATH_SSH_CLIENT_ID_ECDSA_NISTP384_MAYO_3, 0);
+		add_identity_file(options, "~/", _PATH_SSH_CLIENT_ID_ECDSA_NISTP521_MAYO_5, 0);
+#endif /* OPENSSL_HAS_ECC */
+#endif /* WITH_OPENSSL */
+///// OQS_TEMPLATE_FRAGMENT_ADD_ID_FILES_END
 	}
 	if (options->escape_char == -1)
 		options->escape_char = '~';

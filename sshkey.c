@@ -72,6 +72,8 @@
 
 #include "openbsd-compat/openssl-compat.h"
 
+#include "oqs-utils.h"
+
 /* openssh private key file format */
 #define MARK_BEGIN		"-----BEGIN OPENSSH PRIVATE KEY-----\n"
 #define MARK_END		"-----END OPENSSH PRIVATE KEY-----\n"
@@ -132,6 +134,38 @@ extern const struct sshkey_impl sshkey_rsa_sha512_impl;
 extern const struct sshkey_impl sshkey_rsa_sha512_cert_impl;
 #endif /* WITH_OPENSSL */
 
+///// OQS_TEMPLATE_FRAGMENT_EXTERN_KEY_IMPLS_START
+extern const struct sshkey_impl sshkey_falcon512_impl;
+extern const struct sshkey_impl sshkey_falcon1024_impl;
+extern const struct sshkey_impl sshkey_slhdsapuresha2128f_impl;
+extern const struct sshkey_impl sshkey_slhdsapuresha2256f_impl;
+extern const struct sshkey_impl sshkey_mldsa44_impl;
+extern const struct sshkey_impl sshkey_mldsa65_impl;
+extern const struct sshkey_impl sshkey_mldsa87_impl;
+extern const struct sshkey_impl sshkey_mayo2_impl;
+extern const struct sshkey_impl sshkey_mayo3_impl;
+extern const struct sshkey_impl sshkey_mayo5_impl;
+
+#ifdef WITH_OPENSSL
+extern const struct sshkey_impl sshkey_rsa3072_falcon512_impl;
+extern const struct sshkey_impl sshkey_rsa3072_slhdsapuresha2128f_impl;
+extern const struct sshkey_impl sshkey_rsa3072_mldsa44_impl;
+extern const struct sshkey_impl sshkey_rsa3072_mayo2_impl;
+#ifdef OPENSSL_HAS_ECC
+extern const struct sshkey_impl sshkey_ecdsanistp256_falcon512_impl;
+extern const struct sshkey_impl sshkey_ecdsanistp521_falcon1024_impl;
+extern const struct sshkey_impl sshkey_ecdsanistp256_slhdsapuresha2128f_impl;
+extern const struct sshkey_impl sshkey_ecdsanistp521_slhdsapuresha2256f_impl;
+extern const struct sshkey_impl sshkey_ecdsanistp256_mldsa44_impl;
+extern const struct sshkey_impl sshkey_ecdsanistp384_mldsa65_impl;
+extern const struct sshkey_impl sshkey_ecdsanistp521_mldsa87_impl;
+extern const struct sshkey_impl sshkey_ecdsanistp256_mayo2_impl;
+extern const struct sshkey_impl sshkey_ecdsanistp384_mayo3_impl;
+extern const struct sshkey_impl sshkey_ecdsanistp521_mayo5_impl;
+#endif /* OPENSSL_HAS_ECC */
+#endif /* WITH_OPENSSL */
+///// OQS_TEMPLATE_FRAGMENT_EXTERN_KEY_IMPLS_END
+
 const struct sshkey_impl * const keyimpls[] = {
 	&sshkey_ed25519_impl,
 	&sshkey_ed25519_cert_impl,
@@ -163,6 +197,36 @@ const struct sshkey_impl * const keyimpls[] = {
 	&sshkey_rsa_sha512_impl,
 	&sshkey_rsa_sha512_cert_impl,
 #endif /* WITH_OPENSSL */
+///// OQS_TEMPLATE_FRAGMENT_DEFINE_KEYTYPES_START
+	&sshkey_falcon512_impl,
+	&sshkey_falcon1024_impl,
+	&sshkey_slhdsapuresha2128f_impl,
+	&sshkey_slhdsapuresha2256f_impl,
+	&sshkey_mldsa44_impl,
+	&sshkey_mldsa65_impl,
+	&sshkey_mldsa87_impl,
+	&sshkey_mayo2_impl,
+	&sshkey_mayo3_impl,
+	&sshkey_mayo5_impl,
+#ifdef WITH_OPENSSL
+	&sshkey_rsa3072_falcon512_impl,
+	&sshkey_rsa3072_slhdsapuresha2128f_impl,
+	&sshkey_rsa3072_mldsa44_impl,
+	&sshkey_rsa3072_mayo2_impl,
+#ifdef OPENSSL_HAS_ECC
+	&sshkey_ecdsanistp256_falcon512_impl,
+	&sshkey_ecdsanistp521_falcon1024_impl,
+	&sshkey_ecdsanistp256_slhdsapuresha2128f_impl,
+	&sshkey_ecdsanistp521_slhdsapuresha2256f_impl,
+	&sshkey_ecdsanistp256_mldsa44_impl,
+	&sshkey_ecdsanistp384_mldsa65_impl,
+	&sshkey_ecdsanistp521_mldsa87_impl,
+	&sshkey_ecdsanistp256_mayo2_impl,
+	&sshkey_ecdsanistp384_mayo3_impl,
+	&sshkey_ecdsanistp521_mayo5_impl,
+#endif /* OPENSSL_HAS_ECC */
+#endif /* WITH_OPENSSL */
+///// OQS_TEMPLATE_FRAGMENT_DEFINE_KEYTYPES_END
 	NULL
 };
 
@@ -282,7 +346,7 @@ key_type_is_ecdsa_variant(int type)
 	case KEY_ECDSA_SK_CERT:
 		return 1;
 	}
-	return 0;
+	return oqs_utils_is_ecdsa_hybrid(type);
 }
 
 int
@@ -806,6 +870,13 @@ sshkey_free(struct sshkey *k)
 {
 	sshkey_free_contents(k);
 	freezero(k, sizeof(*k));
+}
+
+/* Frees EVP_PKEY pkey field */
+void
+sshkey_clear_pkey(struct sshkey *k) {
+	EVP_PKEY_free(k->pkey);
+	k->pkey = NULL;
 }
 
 static int
@@ -2206,6 +2277,78 @@ sshkey_sigalg_by_name(const char *name)
 }
 
 /*
+ * OQS classical+PQ hybrids encode signatures as
+ *   string(classical_sig) || string(pq_sig)
+ * where each component is itself a normal SSH signature blob
+ * (string(type) || string(payload)). The outer blob therefore has no
+ * leading hybrid algorithm name, so the classic get_sigtype path fails.
+ *
+ * Meaningful check for the PKCS#11 / agent callers: the classical half's
+ * embedded type must match what the hybrid signer is supposed to produce
+ * (rsa-sha2-* for RSA hybrids; the hybrid alg name for ECDSA hybrids).
+ */
+static int
+sshkey_check_oqs_hybrid_sigtype(const u_char *sig, size_t siglen,
+    const char *requested_alg)
+{
+	struct sshbuf *b = NULL;
+	const u_char *classic_sig = NULL, *pq_sig = NULL;
+	size_t classic_len = 0, pq_len = 0;
+	char *classic_type = NULL, *pq_type = NULL;
+	const char *expected_classic = NULL;
+	int r, keytype, hash_alg;
+
+	if ((b = sshbuf_from(sig, siglen)) == NULL)
+		return SSH_ERR_ALLOC_FAIL;
+	if ((r = sshbuf_get_string_direct(b, &classic_sig, &classic_len)) != 0 ||
+	    (r = sshbuf_get_string_direct(b, &pq_sig, &pq_len)) != 0)
+		goto out;
+	if (sshbuf_len(b) != 0) {
+		r = SSH_ERR_INVALID_FORMAT;
+		goto out;
+	}
+	if ((r = sshkey_get_sigtype(classic_sig, classic_len,
+	    &classic_type)) != 0)
+		goto out;
+	/* Require the PQ half to also be a well-formed typed SSH signature. */
+	if ((r = sshkey_get_sigtype(pq_sig, pq_len, &pq_type)) != 0)
+		goto out;
+
+	keytype = sshkey_type_plain(sshkey_type_from_name(requested_alg));
+	if (oqs_utils_is_rsa_hybrid(keytype)) {
+		hash_alg = ssh_rsa_hash_id_from_keyname(requested_alg);
+		if (hash_alg == -1 ||
+		    (expected_classic = ssh_rsa_hash_alg_ident(hash_alg)) == NULL) {
+			r = SSH_ERR_INVALID_ARGUMENT;
+			goto out;
+		}
+	} else if (oqs_utils_is_ecdsa_hybrid(keytype)) {
+		/*
+		 * ssh-ecdsa.c labels the classical component with the hybrid
+		 * algorithm name (via sshkey_ssh_name_plain).
+		 */
+		expected_classic = sshkey_sigalg_by_name(requested_alg);
+		if (expected_classic == NULL) {
+			r = SSH_ERR_INVALID_ARGUMENT;
+			goto out;
+		}
+	} else {
+		r = SSH_ERR_INVALID_ARGUMENT;
+		goto out;
+	}
+	if (strcmp(expected_classic, classic_type) != 0) {
+		r = SSH_ERR_SIGN_ALG_UNSUPPORTED;
+		goto out;
+	}
+	r = 0;
+ out:
+	free(classic_type);
+	free(pq_type);
+	sshbuf_free(b);
+	return r;
+}
+
+/*
  * Verifies that the signature algorithm appearing inside the signature blob
  * matches that which was requested.
  */
@@ -2215,12 +2358,16 @@ sshkey_check_sigtype(const u_char *sig, size_t siglen,
 {
 	const char *expected_alg;
 	char *sigtype = NULL;
-	int r;
+	int r, keytype;
 
 	if (requested_alg == NULL)
 		return 0;
 	if ((expected_alg = sshkey_sigalg_by_name(requested_alg)) == NULL)
 		return SSH_ERR_INVALID_ARGUMENT;
+	keytype = sshkey_type_plain(sshkey_type_from_name(requested_alg));
+	if (oqs_utils_is_hybrid(keytype))
+		return sshkey_check_oqs_hybrid_sigtype(sig, siglen,
+		    requested_alg);
 	if ((r = sshkey_get_sigtype(sig, siglen, &sigtype)) != 0)
 		return r;
 	r = strcmp(expected_alg, sigtype) == 0;
@@ -3493,8 +3640,10 @@ sshkey_private_to_fileblob(struct sshkey *key, struct sshbuf *blob,
 	case KEY_ED25519_SK:
 #ifdef WITH_OPENSSL
 	case KEY_ECDSA_SK:
+	CASE_KEY_HYBRID:
 #endif /* WITH_OPENSSL */
 	case KEY_MLDSA44_ED25519:
+	CASE_KEY_OQS:
 		return sshkey_private_to_blob2(key, blob, passphrase,
 		    comment, openssh_format_cipher, openssh_format_rounds);
 	default:
@@ -3752,16 +3901,25 @@ sshkey_parse_private_fileblob_type(struct sshbuf *blob, int type,
 	if (commentp != NULL)
 		*commentp = NULL;
 
-	r = sshkey_parse_private2(blob, type, passphrase, keyp, commentp);
-	/* Only fallback to PEM parser if a format error occurred. */
-	if (r != SSH_ERR_INVALID_FORMAT)
-		return r;
+	switch (type) {
+	CASE_KEY_OQS:
+	CASE_KEY_HYBRID:
+		/* No fallback for new-format-only keys */
+		return sshkey_parse_private2(blob, type, passphrase,
+		    keyp, commentp);
+	default:
+		r = sshkey_parse_private2(blob, type, passphrase, keyp,
+		    commentp);
+		/* Only fallback to PEM parser if a format error occurred. */
+		if (r != SSH_ERR_INVALID_FORMAT)
+			return r;
 #ifdef WITH_OPENSSL
 	return sshkey_parse_private_pem_fileblob(blob, type,
 	    passphrase, keyp);
 #else
 	return SSH_ERR_INVALID_FORMAT;
 #endif /* WITH_OPENSSL */
+	}
 }
 
 int

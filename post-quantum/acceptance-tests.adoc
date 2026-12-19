@@ -1,0 +1,455 @@
+= Post-Quantum Feature Acceptance Tests and Evidence
+
+:toc:
+:sectnums:
+
+== Test evidence storage
+
+Every L4 acceptance execution must use its own previously unused output directory under `post-quantum/acceptance/results/`, conventionally named `run-<run-id>/`. The run directory is the evidence boundary: its `results.json` records the machine-readable outcome, and the same directory retains associated logs, linker/build outputs, intermediate files and other artifacts needed to audit that execution. Always choose a fresh run ID. The MAYO5 boundary harness refuses an existing output directory, but the caller-stack report script writes directly to its requested `results.json` path and can overwrite an existing file.
+
+For the MAYO5 boundary test, pass a unique path such as `--output post-quantum/acceptance/results/run-<run-id>`. For the shared caller-stack check, pass `-Output post-quantum/acceptance/results/run-<run-id>/results.json`. The `acceptance/results` tree is separate from the aggregate `post-quantum/results` tree and the L1 `source-tests/results` tree.
+
+== Test execution record
+
+* Project: `C:\Projects\WPQ-OpenSSH`
+* Branch: `wpq/oqs-integration`
+* Source baseline: `588d479731d60973ff1a5a4e6b2b18b55667c188`
+* Target: native Windows x64, Release
+* Record date: 2026-12-18
+* Current status: T-OQS-DLL-STACK-001 PASS on the normative boundary matrix (2026-12-19).
+* The former T-OQS-DLL-STACK-LINK-001 linker comparison and PE-header-patched 1 MiB test are retained only as historical/legacy evidence.
+
+== Historical results available before this document
+
+[cols="1,1,3,3"]
+|===
+|Test group |Historical state |Recorded result |Evidence limitation
+
+|Native MSBuild Release
+|NOT VERIFIED
+|A prior Release build returned exit code 0.
+|The exact log and artifact hashes are not attached here; the result has not been rerun after the latest two OQS source edits.
+
+|Windows unit tests
+|NOT VERIFIED
+|Nine suites and 1,055 tests were reported passing.
+|The per-suite log and exact tested worktree revision are not attached here; rerun is required.
+
+|ML-DSA-44 key generation
+|NOT VERIFIED
+|A prior key-generation smoke test passed.
+|Does not prove signing, verification, SSH auth or interoperability.
+
+|Falcon-512 key generation
+|NOT VERIFIED
+|A prior key-generation smoke test passed.
+|Does not prove that every Falcon variant is enabled in the final liboqs build or that SSH signing/auth works.
+
+|MAYO-2 key generation
+|NOT VERIFIED
+|A prior key-generation smoke test passed.
+|Does not prove signing, verification, SSH auth or interoperability.
+
+|PQ/hybrid client-server KEX
+|NOT RUN
+|No complete current Windows client-to-server KEX evidence is recorded.
+|Must capture both peers' negotiated KEX and successful session.
+
+|PQ public-key authentication
+|NOT RUN
+|No complete current Windows PQ user-authentication evidence is recorded.
+|Must disable password fallback and verify server-side authentication success.
+
+|Hybrid signature authentication
+|NOT RUN
+|No complete current Windows hybrid signature authentication evidence is recorded.
+|Must exercise valid and invalid component cases.
+|===
+
+== Test cases
+
+=== T-BUILD-001 — Native x64 Release build
+
+Purpose:: Prove the checked-in Windows build produces the x64 Release binaries.
+Preconditions:: Required Visual Studio/MSBuild toolset, Windows SDK, Git and vcpkg bootstrap are available. The test is performed in the isolated repository.
+Procedure::
+. Record `git rev-parse HEAD`, `git status --short`, toolchain versions and vcpkg/liboqs revision.
+. Run from PowerShell at the repository root:
+
+[source,powershell]
+----
+.\contrib\win32\openssh\OpenSSH-build.ps1 -NativeHostArch x64 -Configuration Release
+----
+
+. Capture the complete output and exit code.
+. Confirm the expected x64 Release artifacts and unit-test binaries exist under the repository's build/output paths.
+. Confirm the runtime liboqs DLL required by the build is present and loadable.
+Expected result:: Exit code 0; expected binaries and dependencies exist; no installed OpenSSH files or services are changed.
+Maps to:: AC-BUILD-001, AC-BUILD-002, AC-WIN-001, AC-WIN-002.
+Status:: NOT RUN for the current worktree revision.
+
+=== T-UNIT-001 — Windows native unit suites
+
+Purpose:: Run the native Windows unit-test executables produced by the build.
+Preconditions:: A successful build and copied unit-test binaries.
+Procedure::
+. Import `contrib/win32/openssh/OpenSSHTestHelper.psm1`.
+. Initialize the test environment using the helper's documented setup path.
+. Invoke `Invoke-OpenSSHUnitTest` with the build's unit-test directory.
+. Preserve each executable's output, exit code and aggregate count.
+Expected result:: Every discovered `unittest-*.exe` exits 0; no suite is silently skipped; test count is recorded.
+Maps to:: AC-UNIT-001.
+Status:: NOT RUN for the current worktree revision; historical result is listed above.
+
+=== T-SIG-001 — PQ key capability and key generation
+
+Purpose:: Establish which key types the actual built binaries expose and generate.
+Preconditions:: Current x64 Release build and isolated output directory.
+Procedure::
+. Use the built `ssh.exe` and `ssh-keygen.exe` by absolute path.
+. Record the output of `ssh -Q key` from the built client; this is the runtime capability inventory for key types.
+. For each selected type, generate a key pair in a temporary test directory using the exact type identifier reported by the binary.
+. Record exit status, public-key type, fingerprint and file metadata. Never include private-key contents in the test report.
+Expected result:: Each claimed type is actually advertised and generates a key pair that the same build can parse.
+Maps to:: AC-SIG-001.
+Status:: PARTIAL historical smoke results only; complete current inventory NOT RUN.
+
+=== T-SIG-002 — Key persistence and sign/verify
+
+Purpose:: Verify PQ key parsing, persistence and cryptographic operations independently of SSH transport.
+Preconditions:: A generated key for each enabled PQ/hybrid signature type.
+Procedure::
+. Reload the generated private and public keys with the built tools or a dedicated native test harness.
+. Sign a fixed non-secret test payload.
+. Verify the signature with the matching public key.
+. Repeat with a corrupted signature and malformed/truncated key input.
+. For hybrid keys, invalidate each component separately.
+Expected result:: Valid material verifies; every invalid case is rejected; no crash or acceptance occurs.
+Maps to:: AC-SIG-002, AC-SIG-003, AC-SIG-004.
+Status:: NOT RUN.
+
+=== T-KEX-001 — Pure-PQ local SSH key exchange
+
+Purpose:: Prove the pure-PQ KEX path works between the native Windows client and server.
+Preconditions:: Current build; an algorithm identifier confirmed in both binaries; isolated test sshd configuration, host keys, logs and port.
+Procedure::
+. Start the built `sshd.exe` on an isolated loopback port using an explicit test configuration and host key.
+. Run the built `ssh.exe` with `-vvv`, `-p <test-port>` and `-o KexAlgorithms=<exact-enabled-algorithm>`.
+. Use a harmless remote command and capture both client and server logs.
+. Repeat for each enabled pure-PQ KEX identifier.
+Expected result:: The peers negotiate the exact requested KEX, complete the exchange and establish a usable session. Logs must not show fallback to another KEX.
+Maps to:: AC-KEX-001.
+Status:: NOT RUN.
+
+=== T-KEX-002 — Hybrid local SSH key exchange
+
+Purpose:: Prove ECDH- and X25519-based hybrid KEX paths.
+Preconditions:: Same as T-KEX-001, with each hybrid algorithm confirmed in both binaries.
+Procedure::
+. Repeat T-KEX-001 for each enabled hybrid KEX identifier.
+. Record the negotiated name and successful session for every run.
+. Include a no-common-algorithm negative case.
+Expected result:: Each enabled hybrid exchange completes; a no-common-algorithm attempt fails explicitly without silent downgrade.
+Maps to:: AC-KEX-002, AC-NEG-001.
+Status:: NOT RUN.
+
+=== T-AUTH-001 — PQ public-key user authentication
+
+Purpose:: Prove PQ signatures are used in a real SSH user-authentication exchange.
+Preconditions:: A valid PQ client key, matching authorized key on the isolated test account, test sshd and a compatible key algorithm.
+Procedure::
+. Configure the test server to allow the selected PQ public-key type.
+. Disable password authentication on the test server and client for this test.
+. Connect with the built client using the selected identity and verbose logging.
+. Execute a harmless command and inspect server authentication logs.
+Expected result:: The server accepts the PQ public key and command execution succeeds. Evidence must show public-key authentication, not password fallback.
+Maps to:: AC-AUTH-001.
+Status:: NOT RUN.
+
+=== T-AUTH-002 — Invalid PQ authentication
+
+Purpose:: Prove malformed or invalid PQ signatures are rejected.
+Preconditions:: Same isolated environment as T-AUTH-001.
+Procedure::
+. Attempt authentication with a corrupted signature/key or a key not authorized by the server.
+. Keep password and other fallback authentication disabled.
+. Capture client and server logs and exit status.
+Expected result:: Authentication fails and the server records rejection; no crash and no fallback acceptance.
+Maps to:: AC-AUTH-002.
+Status:: NOT RUN.
+
+=== T-INTEROP-001 — Classic OpenSSH interoperability
+
+Purpose:: Check compatibility with an external stock OpenSSH peer.
+Preconditions:: Record exact external OpenSSH version and confirm the selected algorithms are supported by both peers.
+Procedure::
+. Test this build as client against the external server.
+. Test the external client against this build as server.
+. Exercise classic algorithms first, then each PQ/hybrid algorithm claimed as interoperable.
+. Record negotiated KEX, host-key/signature algorithm, authentication method and command result.
+Expected result:: Each claimed combination succeeds in the tested direction; unsupported combinations fail clearly.
+Maps to:: AC-INT-001, AC-REG-001.
+Status:: NOT RUN.
+
+=== T-WIN-001 — Baseline Windows E2E, setup and uninstall
+
+Purpose:: Detect regressions in Windows packaging and service lifecycle.
+Preconditions:: Disposable Windows test environment; Pester 4.x as required by the checked-in test helper; no production OpenSSH installation is modified.
+Procedure::
+. Run `Invoke-OpenSSHE2ETest -pri CI`.
+. Run `Invoke-OpenSSHSetupTest` and `Invoke-OpenSSHUninstallTest` in the disposable environment.
+. Preserve NUnit XML, transcripts and before/after service/file state.
+Expected result:: All applicable tests pass; any skipped test has a recorded reason and quarantine state.
+Maps to:: AC-WIN-003, AC-WIN-004.
+Status:: NOT RUN.
+
+== Evidence record template
+
+For every execution, append a dated record containing:
+
+* Test ID and test-case revision.
+* Repository commit SHA and `git status --short` snapshot.
+* Windows version, architecture and test isolation details.
+* Executable paths and file hashes.
+* Toolchain and dependency versions.
+* Exact commands and arguments.
+* Exit codes and expected/actual result.
+* Log and report paths.
+* PASS, FAIL, NOT RUN, NOT VERIFIED or QUARANTINED state.
+* Defect or quarantine reference, if applicable.
+
+Do not paste private keys, credentials, tokens or sensitive host configuration into evidence.
+
+=== T-OQS-DLL-STACK-001 - MAYO5 stack-boundary acceptance
+
+Purpose:: Prove the observed stack boundary using real x64 Release linker outputs and the exact product +oqs.dll+. The test treats the known 1 MiB stack overflow as an expected negative result, not as a product-test failure.
+
+Preconditions::
+* Native Windows x64 Release dependencies, +oqs.dll+, MSBuild and the Visual Studio x64 developer environment are available.
+* The baseline product +ssh-keygen.exe+ has an 8 MiB PE stack reserve from the default Release x64 project configuration.
+* The shared +paths.targets+ file defines +OQSStackReserveBytes+; an explicit MSBuild property overrides it for acceptance probes.
+* Each stack variant uses its own output and intermediate directories; the source product EXE and DLL are never rewritten.
+
+Procedure::
+. Run +py -3 post-quantum/acceptance/mayo5_stack_boundary_acceptance.py --repo . --output post-quantum/acceptance/results/run-<run-id>+ using a new, unique run ID, or invoke +post-quantum/run-tests.ps1+ for the layered aggregate run.
+. Build the isolated 1 MiB negative-control variant with an explicit +OQSStackReserveBytes=1048576+ override, then build variants with reserves of 1,179,648, 1,310,720, 1,572,864, 2,097,152, 4,194,304, 8,192,000 and 8,388,608 bytes.
+. For every variant, verify the actual MSBuild linker command/tlog and PE +SizeOfStackReserve+; every matrix point is explicitly set, while the shipped product build with the property unset must remain at 8 MiB.
+. For both +mayo5+ and +ecdsa_nistp521_mayo5+, run key generation, SSH signing and (when signing succeeds) SSH signature verification using that variant's EXE and the exact product +oqs.dll+.
+. At 1 MiB, require successful key generation followed by signing termination with exactly +0xC00000FD+; verification must be NOT RUN.
+. At 2 MiB and larger, require the complete keygen/sign/verify sequence to pass.
+. At 1.125/1.25/1.5 MiB, record whether the exact stack overflow or the complete successful sequence occurs; any other failure is a test failure.
+. Remove every temporary private key and verify the source product EXE/DLL hashes are unchanged.
+
+Expected result:: +PASS+ only when both 1 MiB cases reproduce exactly +0xC00000FD+, both algorithms pass the complete sequence at 2/4/8 MiB and 8,192,000 bytes, all intermediate probes are classified as either the same stack overflow or full success, all linker/PE checks match, all private keys are removed and original product artifacts remain unchanged. A 1 MiB full pass is +REVIEW_REQUIRED+ pending deliberate contract review. A different exception, timeout, failed key generation, failed positive control, PE mismatch, missing evidence or artifact mutation is +FAIL+.
+
+Maps to:: OQS-DLL-001, OQS-DLL-002, OQS-DLL-005, AC-OQS-DLL-001, AC-OQS-DLL-002, AC-OQS-DLL-005.
+
+Status:: +PASS+ on the canonical 2026-12-19 boundary execution recorded below.
+
+=== T-OQS-DLL-STACK-001 - 2026-12-19 normative stack-boundary execution
+
+Status:: +PASS+.
+
+Repository HEAD:: +588d479731d60973ff1a5a4e6b2b18b55667c188+.
+
+liboqs source revision:: +b1cbbb105ca2e1822ccbf8e981cd7a966ec23244+.
+
+Product ssh-keygen.exe SHA-256:: +e0b307dce8fa3874c1fb0a4cd356b74401a6d8ee39cc288e886aa1712d740b2d+.
+
+Product oqs.dll SHA-256:: +91954b88808de31ac29241efd0387f778834f7ad0e5a163a2dcc4f3053d36459+.
+
+All eight x64 Release variants were built with separate intermediate directories. For every variant, the actual linker command and PE reserve matched the intended setting.
+
+[cols="1,2,2,2,2,2",options="header"]
+|===
+|Stack reserve |Linker setting |MAYO5 |ECDSA-P521+MAYO5 |Classification
+|1 MiB |Default, no override |Keygen PASS; signing +0xC00000FD+ |Keygen PASS; signing +0xC00000FD+ |EXPECTED_FAIL (required negative)
+|1.125 MiB |+/STACK:1179648+ |Signing +0xC00000FD+ |Signing +0xC00000FD+ |EXPECTED_FAIL (below observed boundary)
+|1.25 MiB |+/STACK:1310720+ |Keygen/sign/verify PASS |Keygen/sign/verify PASS |PASS (above observed boundary)
+|1.5 MiB |+/STACK:1572864+ |Keygen/sign/verify PASS |Keygen/sign/verify PASS |PASS
+|2 MiB |+/STACK:2097152+ |Keygen/sign/verify PASS |Keygen/sign/verify PASS |PASS
+|4 MiB |+/STACK:4194304+ |Keygen/sign/verify PASS |Keygen/sign/verify PASS |PASS
+|8,192,000 bytes |+/STACK:8192000+ |Keygen/sign/verify PASS |Keygen/sign/verify PASS |PASS
+|8 MiB |+/STACK:8388608+ |Keygen/sign/verify PASS |Keygen/sign/verify PASS |PASS
+|===
+
+Observed transition:: For both algorithms, 1.125 MiB still produces the exact stack overflow, while 1.25 MiB completes the full sequence. The minimum successful reserve has therefore been bracketed between 1.125 MiB and 1.25 MiB; this discrete test does not claim an exact byte-level minimum.
+
+Product support gate:: The shipped Release x64 +ssh-keygen.exe+ now has an 8 MiB PE reserve (8,388,608 bytes), above the validated 2 MiB minimum. The actual shipped executable passed key generation, signing and verification for both +mayo5+ and +ecdsa_nistp521_mayo5+; see +post-quantum/acceptance/results/run-20261219-product-smoke-8MiB-shared-default/+. The stack-reserve gate therefore passes. Full product algorithm-matrix acceptance remains outstanding, so this evidence does not certify every enabled PQ algorithm.
+
+Cleanup and integrity:: All 16 temporary private keys were removed. The exact product oqs.dll was copied beside each test executable and its SHA-256 matched the source DLL in every case. The original product executable and DLL hashes matched before/after. All linker-command, PE-reserve, operation, cleanup and artifact-integrity assertions passed.
+
+Evidence:: +post-quantum/acceptance/results/run-20261219-8MiB-shared-default-01/results.json+ and per-variant build/operation logs. The actual shipped binary smoke evidence is under +post-quantum/acceptance/results/run-20261219-product-smoke-8MiB-shared-default/+.
+
+=== T-OQS-DLL-CALLER-STACK-001 - shared Release executable stack verification
+
+Purpose:: Verify that the shared +paths.targets+ setting is inherited by the principal OpenSSH executables that may execute OQS signature operations.
+
+Procedure::
+. Build the Windows x64 Release executable projects.
+. Run +pwsh.exe -NoProfile -Command "& .\post-quantum\acceptance\check_caller_stack_reserves.ps1 -Output post-quantum\acceptance\results\<run>\results.json"+.
+. Parse each PE32+ header and verify +SizeOfStackReserve+ is exactly 8,388,608 bytes.
+
+Required executables:: +ssh-keygen.exe+, +ssh.exe+, +ssh-agent.exe+, +sshd.exe+, +sshd-auth.exe+ and +sshd-session.exe+.
+
+Observed result:: All six executables reported +SizeOfStackReserve=8388608+ and passed x64 PE32+ validation. Their SHA-256 values are recorded in +post-quantum/acceptance/results/run-20261219-caller-build-8MiB/results.json+.
+
+=== T-OQS-DLL-STACK-LINK-001 - SUPERSEDED historical linker-level comparison
+
+Historical purpose:: Prove that the optional MSBuild property is applied by the linker. This test has been superseded by T-OQS-DLL-STACK-001, which now owns the normative threshold assertions.
+
+Preconditions::
+* Native Windows x64 Release dependencies and the current product +oqs.dll+ are available.
+* MSBuild and the Visual Studio x64 developer environment are installed.
+* Historical precondition: at the time of this superseded comparison, the source product +ssh-keygen.exe+ used the old 1 MiB linker default. The current shared Release x64 default is 8 MiB.
+
+Procedure::
+. Run +py -3 post-quantum/acceptance/mayo5_stack_linker_comparison_legacy.py --repo . --output <new-results-directory>+.
+. Historical build behavior: +OQSStackReserveBytes+ unset produced the old 1 MiB baseline; current builds use the shared 8 MiB default.
+. Build again with +OQSStackReserveBytes+ set to 2,097,152, 4,194,304, 8,192,000 (the exact liboqs value) and 8,388,608 bytes.
+. For every build, inspect the MSBuild linker command tlog and the output PE +SizeOfStackReserve+; the actual reserve must match the requested value.
+. For +mayo5+ and +ecdsa_nistp521_mayo5+, execute key generation, SSH signing and SSH signature verification using the corresponding newly linked executable and the exact product +oqs.dll+.
+. Confirm temporary private keys are removed and the original product executable/DLL hashes are unchanged.
+
+Expected result:: With the current known defect, both 1 MiB baseline cases are classified +EXPECTED_FAIL+ only when signing exits with +0xC00000FD+; both algorithms pass key generation, signing and verification at 2 MiB, 4 MiB, the exact 8,192,000-byte liboqs value and 8 MiB. The diagnostic test returns +PASS_WITH_EXPECTED_FAILURES+. If the baseline unexpectedly passes, return +REVIEW_REQUIRED+; any larger-stack failure, linker/PE mismatch, artifact mutation or cleanup failure is a test failure.
+
+Maps to:: OQS-DLL-005, AC-OQS-DLL-005.
+
+Historical status:: +PASS_WITH_EXPECTED_FAILURES+ on 2026-12-19; retained for provenance only and no longer registered in the aggregate runner.
+
+== Historical linker-level stack-reserve comparison evidence
+
+=== Historical evidence record - T-OQS-DLL-STACK-LINK-001 - 2026-12-19 execution
+
+Status:: +PASS_WITH_EXPECTED_FAILURES+.
+
+Repository HEAD:: +588d479731d60973ff1a5a4e6b2b18b55667c188+.
+
+liboqs source revision:: +b1cbbb105ca2e1822ccbf8e981cd7a966ec23244+.
+
+Product +ssh-keygen.exe+ SHA-256:: +e0b307dce8fa3874c1fb0a4cd356b74401a6d8ee39cc288e886aa1712d740b2d+.
+
+Product +oqs.dll+ SHA-256:: +91954b88808de31ac29241efd0387f778834f7ad0e5a163a2dcc4f3053d36459+.
+
+OQS configuration SHA-256:: +19f1338818a13f600b3b4aed4e60e59885bd79787ee9a6a019234f05d5878023+; MAYO5 enabled.
+
+[cols="1,2,2,2,2,2",options="header"]
+|===
+|PE reserve |Linker configuration |Algorithm |Key generation |Signing |Verification
+
+|1 MiB
+|Default; no +OQSStackReserveBytes+
+|MAYO5 and ECDSA-P521+MAYO5
+|PASS
+|+EXPECTED_FAIL+ (+0xC00000FD+)
+|NOT RUN
+
+|2 MiB
+|+/STACK:2097152+
+|Both algorithms
+|PASS
+|PASS
+|PASS
+
+|4 MiB
+|+/STACK:4194304+
+|Both algorithms
+|PASS
+|PASS
+|PASS
+
+|8,192,000 bytes (7.8125 MiB)
+|+/STACK:8192000+
+|Both algorithms
+|PASS
+|PASS
+|PASS
+
+|8 MiB
+|+/STACK:8388608+
+|Both algorithms
+|PASS
+|PASS
+|PASS
+|===
+
+All ten temporary private keys were removed. The original product executable and DLL hashes matched before/after. The per-build MSBuild linker tlogs, PE reserve/commit values, commands and operation logs are recorded in +post-quantum/acceptance/results/run-20261219-linker-09/results.json+.
+
+The updated aggregate runner was executed at +post-quantum/results/run-20261219-boundary-aggregate-03/results.json+. The canonical +T-OQS-DLL-STACK-001+ boundary acceptance is +PASS+. The aggregate is +INCOMPLETE+, not FAIL: L2 public API, L3 adapter, allocation-failure and full algorithm-matrix harnesses remain NOT_IMPLEMENTED; L1 source tests report PASS_WITH_EXPECTED_FAILURES.
+
+== Current OQS DLL acceptance evidence
+
+=== Historical evidence record - superseded T-OQS-DLL-STACK-001 positive-only test - 2026-12-18
+
+Historical status:: FAIL under the former incorrect positive-only 1 MiB criterion; this is not the verdict of the new boundary acceptance.
+
+Repository HEAD:: `588d479731d60973ff1a5e4e6b2b18b55667c188`.
+
+liboqs source revision:: `b1cbbb105ca2e1822ccbf8e981cd7a966ec23244`.
+
+OQS configuration:: `contrib/win32/openssh/vcpkg_installed/x64-clang/include/oqs/oqsconfig.h`; SHA-256 `19f1338818a13f600b3b4aed4e60e59885bd79787ee9a6a019234f05d5878023`. MAYO5 is enabled (`OQS_ENABLE_SIG_mayo_5=1`).
+
+Executable SHA-256:: `e0b307dce8fa3874c1fb0a4cd356b74401a6d8ee39cc288e886aa1712d740b2d`.
+
+`oqs.dll` SHA-256:: `91954b88808de31ac29241efd0387f778834f7ad0e5a163a2dcc4f3053d36459`.
+
+PE stack reserve/commit:: 1,048,576 / 4,096 bytes.
+
+[cols="1,1,1,1,1",options="header"]
+|===
+|Stack reserve |Algorithm |Key generation |Signing |Verification
+
+|1 MiB |mayo5 |PASS |FAIL (`0xC00000FD`) |NOT RUN
+|1 MiB |ecdsa_nistp521_mayo5 |PASS |FAIL (`0xC00000FD`) |NOT RUN
+|2 MiB |mayo5 |PASS |PASS |PASS
+|2 MiB |ecdsa_nistp521_mayo5 |PASS |PASS |PASS
+|4 MiB |mayo5 |PASS |PASS |PASS
+|4 MiB |ecdsa_nistp521_mayo5 |PASS |PASS |PASS
+|8 MiB |mayo5 |PASS |PASS |PASS
+|8 MiB |ecdsa_nistp521_mayo5 |PASS |PASS |PASS
+|===
+
+Both original product artifacts retained their original SHA-256 after execution. Both generated private test keys were removed. The 2/4/8 MiB cases are diagnostic controls and do not override the 1 MiB acceptance failure.
+
+Evidence directory:: `post-quantum/acceptance/results/run-20261218-173456/mayo5_stack_acceptance/`.
+
+Results:: `results.json` plus per-case keygen/sign/verify stdout and stderr logs.
+
+The failure reproduces the previously observed stack exhaustion through the actual `ssh-keygen.exe` -> `oqs.dll` signing path. This is an acceptance FAIL, not an expected pass or a quarantine.
+
+=== T-OQS-DLL-ALLOC-001 - OQS workspace allocation failure handling
+
+Purpose:: Verify safe failure unwinding and secret cleanup when an OQS algorithm workspace allocation fails.
+
+Preconditions:: A deterministic allocator fault-injection seam for the pinned liboqs build; memory/resource diagnostics; an isolated native Windows x64 test executable.
+
+Procedure::
+. Inject failure at each allocation point used by the tested OQS operation.
+. Execute key generation, signing and verification as applicable.
+. Record the returned error and confirm no process crash, invalid success result, leak or stale secret workspace.
+. Repeat with failure injection disabled to prove the normal operation still succeeds.
+
+Expected result:: Each injected failure is handled deterministically, resources are released, secret-bearing buffers are cleared and no partial cryptographic result is accepted.
+
+Maps to:: OQS-DLL-004, AC-OQS-DLL-003.
+
+Status:: NOT IMPLEMENTED - the deterministic allocator fault-injection seam and corresponding harness have not yet been implemented.
+
+=== T-OQS-DLL-MATRIX-001 - Enabled OQS algorithm stack matrix
+
+Purpose:: Verify the OQS stack contract across the complete set of OQS algorithms actually exposed by the WPQ-OpenSSH binaries and enabled in the pinned liboqs build.
+
+Preconditions:: Current native Windows x64 Release build; runtime inventory from the built `ssh.exe` and `ssh-keygen.exe`; pinned liboqs configuration; deterministic per-algorithm test data.
+
+Procedure::
+. Capture `ssh -Q key`, `ssh -Q kex` and the enabled algorithm-family macros from the exact `oqsconfig.h`.
+. Map each product-exposed algorithm to its liboqs primitive and applicable operation set.
+. Run key generation, signing and verification for each exposed signature algorithm at the default caller stack reserve.
+. Run KEM encapsulation/decapsulation through the corresponding KEX test path for each exposed KEM algorithm.
+. Record each operation's result, process exit code, stack reserve, artifact hashes and logs.
+
+Expected result:: Every product-exposed enabled algorithm completes its applicable operations without stack exhaustion, crash, timeout or invalid cryptographic result at the default caller stack reserve.
+
+Maps to:: OQS-DLL-001, AC-OQS-DLL-004.
+
+Status:: NOT IMPLEMENTED - the current acceptance harness covers the MAYO5 and ECDSA-P521+MAYO5 signature paths only; the complete runtime algorithm matrix driver has not yet been implemented.

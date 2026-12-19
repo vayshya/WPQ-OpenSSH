@@ -1,0 +1,253 @@
+= Post-Quantum Feature Requirements
+:toc:
+:sectnums:
+
+== Scope
+
+This document defines requirements for the current experimental Windows-native WPQ-OpenSSH integration. It distinguishes inherited Win32-OpenSSH behaviour from new PQ functionality. A requirement is not considered implemented or accepted merely because a corresponding source file exists.
+
+== Product and platform requirements
+
+=== Baseline and Windows compatibility
+
+[cols="1,1,4"]
+|===
+|ID |Priority |Requirement
+
+|BASE-001
+|MUST
+|The product SHALL retain the PowerShell Win32-OpenSSH 10.6 source baseline identified in xref:source-provenance.adoc[], unless a separately reviewed baseline update is approved.
+
+|WIN-001
+|MUST
+|The primary deliverable SHALL build and run as native Windows x64 binaries. WSL, Cygwin, MSYS and Linux builds do not satisfy this requirement.
+
+|WIN-002
+|MUST
+|Build and test outputs SHALL remain isolated under the project/build output locations. Validation SHALL NOT replace or modify the Windows inbox OpenSSH installation or another installed OpenSSH distribution.
+
+|WIN-003
+|MUST
+|The Windows build SHALL use the repository's Visual Studio/MSBuild project system and the repository's PowerShell build orchestration.
+
+|WIN-004
+|MUST
+|The build SHALL preserve Windows-specific integration, including the platform compatibility layer, Windows service/setup tooling and supported Windows authentication/agent behaviour inherited from the baseline.
+
+|BASE-002
+|MUST
+|The product SHALL retain ordinary SSHv2 interoperability for algorithms and features that remain supported by the Windows baseline.
+|===
+
+=== Dependency and reproducibility requirements
+
+[cols="1,1,4"]
+|===
+|ID |Priority |Requirement
+
+|DEP-001
+|MUST
+|The liboqs source revision SHALL be pinned and recorded. The inspected overlay pins commit `b1cbbb105ca2e1822ccbf8e981cd7a966ec23244`.
+
+|DEP-002
+|MUST
+|The liboqs build SHALL use the checked-in vcpkg overlay port and its Windows-specific compiler compatibility patch; an unpinned or manually substituted liboqs build is not equivalent.
+
+|DEP-003
+|MUST
+|The build record SHALL identify architecture, configuration, compiler/toolset, dependency revisions, relevant OQS options and resulting artifact versions.
+
+|DEP-004
+|SHOULD
+|A clean, reproducible x64 Release build SHALL be possible from the documented repository state and declared prerequisites.
+|===
+
+=== Post-quantum key exchange requirements
+
+[cols="1,1,4"]
+|===
+|ID |Priority |Requirement
+
+|KEX-001
+|MUST
+|The SSH client and server SHALL advertise only KEX algorithms that are actually compiled, enabled and supported by the running binaries.
+
+|KEX-002
+|MUST
+|For each enabled pure-PQ KEX implementation, client and server SHALL derive the same session keys and complete SSH key exchange successfully.
+
+|KEX-003
+|MUST
+|For each enabled hybrid KEX implementation, the classical and PQ components SHALL be combined according to the selected protocol construction; both peers SHALL derive identical session keys.
+
+|KEX-004
+|MUST
+|KEX negotiation SHALL fail closed when peers have no mutually supported algorithm. The implementation SHALL NOT silently claim PQ protection after falling back to a classical-only KEX.
+
+|KEX-005
+|SHOULD
+|The implementation SHALL interoperate with a compatible external OpenSSH peer for each standardized or documented algorithm name and wire format that the project claims to support.
+|===
+
+=== Post-quantum signature and authentication requirements
+
+[cols="1,1,4"]
+|===
+|ID |Priority |Requirement
+
+|SIG-001
+|MUST
+|Each advertised PQ or hybrid signature key type SHALL support key generation, public-key serialization/parsing, private-key serialization/parsing where applicable, copying, comparison and secure cleanup.
+
+|SIG-002
+|MUST
+|Each enabled PQ signature implementation SHALL correctly sign and verify SSH authentication data.
+
+|SIG-003
+|MUST
+|Hybrid signature verification SHALL require successful verification of every component required by that hybrid key type.
+
+|AUTH-001
+|MUST
+|A client SHALL authenticate to the Windows sshd using an enabled PQ public key, with password authentication disabled in the test so that fallback cannot mask a failure.
+
+|AUTH-002
+|MUST
+|Invalid, corrupted, mismatched or unsupported PQ signatures/keys SHALL be rejected. A failed PQ authentication attempt SHALL NOT be accepted through an unrelated fallback method.
+
+|AUTH-003
+|SHOULD
+|The same key material and signature format SHALL interoperate with a compatible external OpenSSH implementation when the algorithm is mutually supported.
+|===
+
+=== Windows integration and compatibility requirements
+
+[cols="1,1,4"]
+|===
+|ID |Priority |Requirement
+
+|WIN-005
+|MUST
+|The Windows project files SHALL compile and link every OQS source file required by the implementation and link the matching liboqs import library.
+
+|WIN-006
+|MUST
+|Required runtime dependencies, including the liboqs runtime where dynamically linked, SHALL be discoverable by the isolated test binaries without relying on accidental PATH state.
+
+|WIN-007
+|MUST
+|The integration SHALL not regress baseline Windows client, server, key generation, agent, file-transfer or service behaviour. Any unsupported component SHALL be explicitly documented rather than silently implied to work.
+
+|WIN-008
+|SHOULD
+|The Windows unit, Pester E2E, setup/uninstall and applicable regression harnesses SHALL be used where their prerequisites are available.
+|===
+
+=== Verification and security requirements
+
+[cols="1,1,4"]
+|===
+|ID |Priority |Requirement
+
+|TEST-001
+|MUST
+|Every MUST requirement SHALL map to one or more acceptance tests and an evidence record in xref:traceability.adoc[].
+
+|TEST-002
+|MUST
+|Build success, unit-test success, key-generation smoke tests, KEX tests and authentication tests SHALL be reported as separate test levels.
+
+|TEST-003
+|MUST
+|Unexecuted or environment-blocked tests SHALL be marked NOT RUN, NOT VERIFIED or QUARANTINED; they SHALL NOT be reported as PASS.
+
+|SEC-001
+|MUST
+|The product SHALL be labelled experimental until protocol, cryptographic, interoperability and security review requirements have been satisfied.
+
+|SEC-002
+|MUST
+|Private key material and intermediate secret material SHALL be cleared using the intended secure cleanup paths; negative tests SHALL verify that malformed inputs are rejected without crashes or acceptance.
+
+|DOC-001
+|MUST
+|The source baseline, supported algorithms, build options, limitations, test outcomes and known gaps SHALL be documented against the exact revision being tested.
+|===
+
+== Explicit non-claims
+
+The following are not established by the current evidence and must not be stated as completed capabilities:
+
+* Full client-to-server PQ KEX.
+* Full PQ public-key authentication.
+* Full hybrid KEX and hybrid signature authentication.
+* Interoperability with stock OpenSSH peers for the OQS algorithm set.
+* Production readiness or independent cryptographic/security assurance.
+* Cross-architecture support beyond the architecture actually built and tested.
+
+== OQS DLL runtime requirements
+
+[cols="1,1,4"]
+|===
+|ID |Priority |Requirement
+
+|OQS-DLL-001
+|MUST
+|The MAYO5 stack-boundary acceptance SHALL characterize the real caller-stack requirement for both +mayo5+ and +ecdsa_nistp521_mayo5+. At an exact 1 MiB PE stack reserve, key generation SHALL succeed and signing SHALL terminate with Windows +STATUS_STACK_OVERFLOW+ (+0xC00000FD+); signature verification SHALL be NOT RUN. At each required-positive reserve of 2 MiB, 4 MiB, 8,192,000 bytes and 8 MiB, key generation, signing and verification SHALL all succeed. Intermediate probes SHALL be classified only as the same exact stack-overflow outcome or complete success; unrelated failures SHALL fail acceptance. This is a resource-boundary characterization: the expected 1 MiB negative result MUST NOT be misreported as proof that MAYO5 is supported at 1 MiB.
+
+|OQS-DLL-002
+|MUST
+|WPQ-OpenSSH SHALL NOT claim MAYO5 or ECDSA-P521+MAYO5 signing support under a caller stack reserve that has not passed the complete key-generation/signing/verification sequence. A product configuration claiming support for these algorithms SHALL use a validated caller reserve of at least 2 MiB and pass the complete operation sequence at that reserve. The Windows x64 Release product build SHALL default to an 8 MiB reserve, which is above the validated minimum; the 1 MiB case remains an explicit negative boundary control, not the product default.
+
+|OQS-DLL-003
+|MUST
+|OQS acceptance evidence SHALL identify the exact `oqs.dll` and calling executable by SHA-256, architecture, build configuration, liboqs source revision, enabled algorithm configuration and tested operation. Original build artifacts SHALL remain unchanged by tests.
+
+|OQS-DLL-004
+|MUST
+|Any dynamic workspace allocation introduced to satisfy the stack contract SHALL handle allocation failure safely and clear secret-bearing buffers through the intended secure-cleanup path before release. Tests SHALL verify normal cleanup and failure handling where the harness can inject allocation failures.
+
+|OQS-DLL-005
+|MUST
+|The Windows x64 Release build SHALL expose an optional +OQSStackReserveBytes+ MSBuild property through the shared +paths.targets+ imported by executable projects. When unset, it SHALL set the product +ssh-keygen.exe+ reserve to 8 MiB (8,388,608 bytes); an explicit property value SHALL remain available for isolated boundary probes. The normative stack-boundary acceptance test SHALL build real +ssh-keygen.exe+ outputs at an explicitly overridden 1 MiB, intermediate reserves around the observed transition, 2 MiB, 4 MiB, the exact liboqs reserve of 8,192,000 bytes, and 8 MiB. At 1 MiB, MAYO5 signing SHALL terminate with Windows +STATUS_STACK_OVERFLOW+ (+0xC00000FD+); at 2 MiB and above, both MAYO5 variants SHALL complete key generation, signing and verification. Intermediate points SHALL record the observed transition without accepting unrelated failures. The test SHALL verify linker commands, PE reserves, secret cleanup and unchanged source product artifacts.
+|===
+
+
+== OQS source and integration test-level requirements
+
+The OQS verification strategy SHALL use separate, progressively wider test levels. Lower-level tests SHALL be runnable without rebuilding or launching the complete WPQ-OpenSSH product. A result at one level SHALL NOT be treated as evidence that a higher-level contract passes.
+
+[cols="1,1,3,3"]
+|===
+|ID |Priority |Requirement |Verification boundary
+
+|OQS-TEST-001
+|MUST
+|The pinned liboqs algorithm source used by the product SHALL have isolated source-level unit tests for each selected enabled algorithm. Tests SHALL exercise key generation, signing and verification where the primitive is a signature algorithm, plus invalid input, tampering, boundary conditions and error paths applicable to that implementation. The initial focused set SHALL include MAYO2 as a working control and MAYO5 as the reproducible failure case.
+|Compile and execute a small native test target from the pinned liboqs source. The test SHALL call the algorithm implementation below the public OQS API and SHALL NOT load `oqs.dll` or OpenSSH binaries.
+
+|OQS-TEST-002
+|MUST
+|The public liboqs API path SHALL have isolated tests for object creation, algorithm metadata, keypair generation, signing, verification, invalid signatures and invalid message data for every enabled signature algorithm selected for coverage. KEM algorithms SHALL use the corresponding encapsulation/decapsulation and invalid-input cases.
+|Compile a focused native test executable against the pinned liboqs API using a static or otherwise directly linked test build. The test SHALL NOT load the product `oqs.dll` or OpenSSH binaries.
+
+|OQS-TEST-003
+|MUST
+|The WPQ-OpenSSH OQS adapter SHALL have isolated tests for algorithm mapping, key and signature length handling, serialization/parsing boundaries, signing and verification dispatch, hybrid component handling, error propagation and resource cleanup.
+|Exercise the adapter implementation in a native test harness with the real tested liboqs API. Stub only unrelated OpenSSH dependencies where required; do not replace the OQS operation under test with a mock.
+
+|OQS-TEST-004
+|MUST
+|The exact product `oqs.dll` and its actual Windows caller SHALL retain a separate binary-level acceptance test. Source-level or statically linked test success SHALL NOT replace or waive this DLL/runtime acceptance test.
+|Run the existing `ssh-keygen.exe`-to-`oqs.dll` acceptance path using the product PE stack reserve and exact artifact hashes.
+
+|OQS-TEST-005
+|MUST
+|The test suite SHALL report source-unit, public-API, OpenSSH-adapter, DLL-runtime and SSH protocol/authentication results as distinct levels. A failure at one level SHALL NOT be masked by a pass at another level.
+|Separate test IDs, result records, commands and evidence directories; retain requirement-to-test traceability.
+
+|OQS-TEST-006
+|SHOULD
+|Focused OQS test targets SHALL support fast repeat execution without rebuilding unrelated OpenSSH components. The build SHALL reuse the pinned source revision and compatible compiler/architecture settings, while retaining the ability to reproduce the production configuration.
+|Document and record the focused build target, incremental build behaviour, toolchain, compile options and dependency revision.
+|===

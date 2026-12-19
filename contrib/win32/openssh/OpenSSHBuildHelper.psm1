@@ -336,7 +336,7 @@ function Start-OpenSSHPackage
     $payload += "sshd_config_default", "install-sshd.ps1", "uninstall-sshd.ps1"
     $payload += "FixHostFilePermissions.ps1", "FixUserFilePermissions.ps1", "OpenSSHUtils.psm1", "OpenSSHUtils.psd1"
     $payload += "openssh-events.man", "moduli", "LICENSE.txt", "NOTICE.txt"
-
+    $payload += "oqs.dll"
     $packageName = "OpenSSH-Win64"
     if ($NativeHostArch -ieq 'x86') {
         $packageName = "OpenSSH-Win32"
@@ -370,11 +370,11 @@ function Start-OpenSSHPackage
         Copy-Item (Join-Path $buildDir $file) $packageDir -Force
         if ($file.EndsWith(".exe")) {
             $pdb = $file.Replace(".exe", ".pdb")
-            Copy-Item (Join-Path $buildDir $pdb) $symbolsDir -Force
+            if (Test-Path (Join-Path $buildDir $pdb)) { Copy-Item (Join-Path $buildDir $pdb) $symbolsDir -Force }
         }
         if ($file.EndsWith(".dll")) {
             $pdb = $file.Replace(".dll", ".pdb")
-            Copy-Item (Join-Path $buildDir $pdb) $symbolsDir -Force
+            if (Test-Path (Join-Path $buildDir $pdb)) { Copy-Item (Join-Path $buildDir $pdb) $symbolsDir -Force }
         }
     }
 
@@ -382,7 +382,7 @@ function Start-OpenSSHPackage
     $libreSSLPath = Join-Path $PSScriptRoot "vcpkg_installed" 
     if (-not $NoOpenSSL.IsPresent)
     {        
-        $subPath = $NativeHostArch + "-custom\" + $NativeHostArch + "-custom\bin\"
+        $subPath = $NativeHostArch + "-custom\bin\"
         Copy-Item -Path $(Join-Path $libreSSLPath "$subPath\libcrypto.dll") -Destination $packageDir -Force -ErrorAction Stop
         Copy-Item -Path $(Join-Path $libreSSLPath "$subPath\libcrypto.pdb") -Destination $symbolsDir -Force -ErrorAction Stop
     }    
@@ -455,6 +455,9 @@ function Copy-OpenSSHUnitTests
     $buildDir = Join-Path $repositoryRoot ("bin\" + $folderName + "\" + $Configuration)
     $unittestsDir = Join-Path $buildDir "unittests"
     $unitTestFolders = Get-ChildItem -Directory $buildDir\unittest-*
+    $oqsTestDll = Join-Path $buildDir "oqs.dll"
+    if (-not (Test-Path -LiteralPath $oqsTestDll)) { throw "liboqs runtime missing from build output: $oqsTestDll" }
+    foreach ($testFolder in $unitTestFolders) { Copy-Item -LiteralPath $oqsTestDll -Destination $testFolder.FullName -Force }
 
     if ($DestinationPath -ne "") {
         if (-not (Test-Path $DestinationPath -PathType Container)) {
@@ -563,8 +566,9 @@ function Start-OpenSSHBuild
         $xml.Save($PathTargets)
     }
 
+    if ($NativeHostArch -ine 'x64') { Write-BuildMsg -AsError -ErrorAction Stop -Message 'WPQ OpenSSH with liboqs currently supports native x64 only.' }
     $solutionFile = Get-SolutionFile -root $repositoryRoot.FullName
-    $cmdMsg = @("${solutionFile}", "/t:Rebuild", "/p:Platform=${NativeHostArch}", "/p:Configuration=${Configuration}", "/m", "/nologo", "/fl", "/flp:LogFile=${script:BuildLogFile}`;Append`;Verbosity=diagnostic")
+    $cmdMsg = @("${solutionFile}", "/t:Rebuild", "/p:Platform=${NativeHostArch}", "/p:Configuration=${Configuration}", "/m", "/nr:false", "/nologo", "/fl", "/flp:LogFile=${script:BuildLogFile}`;Append`;Verbosity=diagnostic")
     if($silent)
     {
         $cmdMsg += "/noconlog"
@@ -592,6 +596,30 @@ function Start-OpenSSHBuild
         Write-BuildMsg -AsError -ErrorAction Stop -Message "Build failed for OpenSSH.`nExitCode: $errorCode."
     }
 
+    # Copy the liboqs runtime beside the native OpenSSH executables.
+    $oqsTriplet = "${NativeHostArch}-clang\bin"
+    $oqsDll = Join-Path $PSScriptRoot ("vcpkg_installed\" + $oqsTriplet + "\oqs.dll")
+    $oqsPdb = Join-Path $PSScriptRoot ("vcpkg_installed\" + $oqsTriplet + "\oqs.pdb")
+    if (-not (Test-Path -LiteralPath $oqsDll)) {
+        Write-BuildMsg -AsError -ErrorAction Stop -Message "liboqs runtime missing: $oqsDll. Run Install-VcpkgDependencies.ps1 first."
+    }
+    $oqsFolderName = $NativeHostArch
+    if ($NativeHostArch -ieq 'x86') { $oqsFolderName = 'Win32' }
+    $oqsBuildDir = Join-Path $repositoryRoot.FullName ("bin\" + $oqsFolderName + "\" + $Configuration)
+    Copy-Item -LiteralPath $oqsDll -Destination $oqsBuildDir -Force
+
+    # Keep the native build directory self-contained for direct CLI use and unit tests.
+    $libcryptoDll = Join-Path $PSScriptRoot ("vcpkg_installed\${NativeHostArch}-custom\bin\libcrypto.dll")
+    if (-not (Test-Path -LiteralPath $libcryptoDll)) {
+        Write-BuildMsg -AsError -ErrorAction Stop -Message "LibreSSL runtime missing: $libcryptoDll. Run Install-VcpkgDependencies.ps1 first."
+    }
+    Copy-Item -LiteralPath $libcryptoDll -Destination $oqsBuildDir -Force
+    $unitTestFolders = Get-ChildItem -Directory -Path $oqsBuildDir -Filter "unittest-*" -ErrorAction SilentlyContinue
+    foreach ($testFolder in $unitTestFolders) {
+        Copy-Item -LiteralPath $oqsDll -Destination $testFolder.FullName -Force
+        Copy-Item -LiteralPath $libcryptoDll -Destination $testFolder.FullName -Force
+    }
+    if (Test-Path -LiteralPath $oqsPdb) { Copy-Item -LiteralPath $oqsPdb -Destination $oqsBuildDir -Force }
     Write-BuildMsg -AsInfo -Message "SSH build successful."
 }
 

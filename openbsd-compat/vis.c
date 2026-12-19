@@ -227,7 +227,7 @@ strnvis(char *dst, const char *src, size_t siz, int flag)
 int
 stravis(char **outp, const char *src, int flag)
 {
-	char *buf;
+	char *buf, *newbuf;
 	int len, serrno;
 
 	buf = reallocarray(NULL, 4, strlen(src) + 1);
@@ -235,10 +235,12 @@ stravis(char **outp, const char *src, int flag)
 		return -1;
 	len = strvis(buf, src, flag);
 	serrno = errno;
-	*outp = realloc(buf, len + 1);
-	if (*outp == NULL) {
+	newbuf = realloc(buf, len + 1);
+	if (newbuf == NULL) {
 		*outp = buf;
 		errno = serrno;
+	} else {
+		*outp = newbuf;
 	}
 	return (len);
 }
