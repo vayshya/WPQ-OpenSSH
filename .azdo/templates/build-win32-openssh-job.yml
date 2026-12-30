@@ -23,10 +23,18 @@ steps:
 - pwsh: |
     $ErrorActionPreference = 'Stop'
     mkdir "${{ parameters.vcpkgCacheDir }}"
-    git clone https://github.com/microsoft/vcpkg
-    cd vcpkg
-    & ./bootstrap-vcpkg.bat
-    & ./vcpkg.exe integrate install
+    $vcpkgCommit = (Get-Content "$(Build.SourcesDirectory)/contrib/win32/openssh/vcpkg-commit.txt" -Raw).Trim()
+    if ($vcpkgCommit -notmatch '^[0-9a-f]{40}$') {
+      throw "Invalid pinned vcpkg commit: $vcpkgCommit"
+    }
+    $vcpkgRoot = Join-Path "$(Build.SourcesDirectory)" 'vcpkg'
+    git clone https://github.com/microsoft/vcpkg $vcpkgRoot
+    git -C $vcpkgRoot checkout --detach $vcpkgCommit
+    if ((git -C $vcpkgRoot rev-parse HEAD).Trim() -ne $vcpkgCommit) {
+      throw "vcpkg checkout does not match pinned commit $vcpkgCommit"
+    }
+    & (Join-Path $vcpkgRoot 'bootstrap-vcpkg.bat')
+    & (Join-Path $vcpkgRoot 'vcpkg.exe') integrate install
   displayName: Install and bootstrap vcpkg
   
 - task: DownloadPipelineArtifact@2

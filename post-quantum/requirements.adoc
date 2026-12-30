@@ -63,7 +63,11 @@ This document defines requirements for the current experimental Windows-native W
 
 |DEP-005
 |MUST
-|The build record and CI configuration SHALL pin the vcpkg executable/source revision and the Visual Studio, MSVC, Windows SDK and Clang toolchain versions used to produce release artifacts.
+|Local and CI dependency installation SHALL use the exact clean vcpkg source revision recorded in `contrib/win32/openssh/vcpkg-commit.txt`.
+
+|DEP-006
+|MUST
+|The build record and CI configuration SHALL pin or explicitly verify the Visual Studio, MSVC, Windows SDK and Clang toolchain versions used to produce release artifacts.
 |===
 
 === Post-quantum key exchange requirements

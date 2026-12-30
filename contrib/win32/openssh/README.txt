@@ -37,8 +37,12 @@ Before building OpenSSH for Windows, install the following:
    vcpkg manifest (vcpkg.json). MSBuild auto-installs them at build
    time, but vcpkg must be cloned, bootstrapped, and integrated first:
 
-     git clone https://github.com/microsoft/vcpkg
-     cd vcpkg
+   Run these commands from the repository root:
+
+     git clone https://github.com/microsoft/vcpkg.git ..\vcpkg
+     $vcpkgCommit = (Get-Content .\contrib\win32\openssh\vcpkg-commit.txt -Raw).Trim()
+     git -C ..\vcpkg checkout --detach $vcpkgCommit
+     cd ..\vcpkg
      .\bootstrap-vcpkg.bat
      .\vcpkg.exe integrate install
 

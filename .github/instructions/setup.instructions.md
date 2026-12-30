@@ -57,11 +57,13 @@ git branch
 
 ### Step 5: Clone vcpkg Repository
 ```pwsh
-# In the same parent directory as openssh-portable (sibling of the repo)
-git clone https://github.com/Microsoft/vcpkg.git
+# Run from the repository root; vcpkg is checked out beside the repository
+git clone https://github.com/Microsoft/vcpkg.git ..\vcpkg
+git -C ..\vcpkg checkout --detach (Get-Content .\contrib\win32\openssh\vcpkg-commit.txt).Trim()
 ```
 
-The build expects the vcpkg clone at `..\vcpkg` relative to the repo root.
+The build expects the clean vcpkg checkout at the pinned revision in
+`contrib/win32/openssh/vcpkg-commit.txt`, located at `..\vcpkg` relative to the repo root.
 The `Install-VcpkgDependencies.ps1` tool (Step 6) will also honor
 `$env:VCPKG_ROOT` if set.
 

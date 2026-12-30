@@ -20,13 +20,24 @@ All vcpkg-related files live under
 | Path | Purpose |
 |---|---|
 | `vcpkg.json` | Manifest. Declares `dependencies` (`zlib`, `libressl`, `libfido2`, `libcbor`), pins versions in `overrides`, and pins the registry baseline in `builtin-baseline`. |
+| `vcpkg-commit.txt` | Exact vcpkg source commit used by local setup and Azure DevOps CI. |
 | `vcpkg_overlay_ports/libressl/` | Custom port for LibreSSL. Replaces upstream `openssl`. Contains `portfile.cmake`, `vcpkg.json`, five patches, and the `vcpkg-cmake-wrapper.cmake.in` template. |
 | `vcpkg_overlay_ports/libfido2/` | Custom port for libfido2 with two patches that fix CMake and DLL output naming on Windows. |
 | `vcpkg_triplets/{x64,x86,arm,arm64}-custom.cmake` | Custom triplets with the linkage and CRT settings the build expects. |
 | `vcpkg_installed/` | **Generated**. Output of `vcpkg install`. Gitignored. Consumed by [OpenSSHBuildHelper.psm1](../../contrib/win32/openssh/OpenSSHBuildHelper.psm1) (it copies `libcrypto.dll` from `vcpkg_installed/<triplet>-custom/<triplet>-custom/bin/`). |
 
 The vcpkg clone itself is **not** vendored. It is expected at `..\vcpkg`
-relative to the repository root, or at `$env:VCPKG_ROOT`.
+relative to the repository root, or at `$env:VCPKG_ROOT`. It must be a clean
+checkout at the commit in `vcpkg-commit.txt`; the local installer rejects
+revision drift and tracked working-tree modifications.
+
+For a first-time checkout, run from the repository root:
+
+```pwsh
+git clone https://github.com/microsoft/vcpkg.git ..\vcpkg
+$vcpkgCommit = (Get-Content .\contrib\win32\openssh\vcpkg-commit.txt -Raw).Trim()
+git -C ..\vcpkg checkout --detach $vcpkgCommit
+```
 
 ## Why Custom Triplets and Overlay Ports
 
@@ -57,7 +68,8 @@ relative to the repository root, or at `$env:VCPKG_ROOT`.
 
 `.\.github\tools\Install-VcpkgDependencies.ps1`
 
-- Bootstraps vcpkg if needed and runs `vcpkg install` against the manifest
+- Verifies the pinned vcpkg revision and clean tracked worktree, bootstraps
+  vcpkg if needed, and runs `vcpkg install` against the manifest
   with the correct overlay ports and triplet.
 - Default architecture matches `Start-OpenSSHBuild.ps1` (`x64`). Pass an
   array to install multiple triplets in one run:
@@ -67,7 +79,7 @@ relative to the repository root, or at `$env:VCPKG_ROOT`.
 - Validates the LibreSSL `vcpkg.json` ↔ `add-version-file.patch`
   `FileVersion` cross-check before installing.
 - Returns a structured hashtable (`Success`, `VcpkgRoot`, `TripletsInstalled`,
-  `InstalledPath`, `Errors`).
+  `PinnedVcpkgCommit`, `InstalledPath`, `Errors`).
 
 Also exposed via MCP as `mcp_openssh-server_Install_VcpkgDependencies`.
 
@@ -115,7 +127,8 @@ Resolve by editing `add-version-file.patch` so the `FileVersion` field is
 | Symptom | Likely cause | Fix |
 |---|---|---|
 | Build fails: `libcrypto.dll` not found | Dependencies not installed for current triplet | Run `Install-VcpkgDependencies.ps1` |
-| `vcpkg.exe not found` | `..\vcpkg` missing or not bootstrapped | Run install tool with `-Bootstrap`, or `git clone https://github.com/Microsoft/vcpkg.git ..\vcpkg && ..\vcpkg\bootstrap-vcpkg.bat` |
+| `vcpkg revision mismatch` | Clone is not at `vcpkg-commit.txt` | Run `git -C ..\vcpkg checkout --detach <commit-from-vcpkg-commit.txt>` and retry |
+| `vcpkg.exe not found` | `..\vcpkg` missing or not bootstrapped | Clone vcpkg, check out `vcpkg-commit.txt`, then run install tool with `-Bootstrap` |
 | `LibreSSL version mismatch` | `vcpkg.json` and `add-version-file.patch` disagree | Update the patch's `FileVersion` field to match the manifest |
 | Patch hunks rejected after a port bump | Upstream source moved | Use the `update-vcpkg-port` skill; regenerate the patch from a fresh extract |
 | `vcpkg install` succeeds but build still can't find libs | Wrong triplet installed (e.g. installed `x64-custom` but built `x86`) | Re-run install tool with matching `-Architecture` |

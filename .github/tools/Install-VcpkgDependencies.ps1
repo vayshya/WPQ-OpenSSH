@@ -55,6 +55,7 @@
     Returns a hashtable with:
     - Success: Boolean indicating overall success
     - VcpkgRoot: Resolved vcpkg root path
+    - PinnedVcpkgCommit: Verified vcpkg source commit
     - VcpkgExecutable: Path to vcpkg.exe used
     - TripletsInstalled: Array of triplets that completed install
     - InstalledPath: Path to vcpkg_installed
@@ -123,6 +124,7 @@ $result = @{
     Success = $false
     VcpkgRoot = $null
     VcpkgExecutable = $null
+    PinnedVcpkgCommit = $null
     TripletsInstalled = @()
     OqsInstalled = $false
     InstalledPath = $installedDir
@@ -199,7 +201,7 @@ try {
     $resolvedRoot = Resolve-VcpkgRoot -Explicit $VcpkgRoot -RepoRoot $repoRoot
     if (-not $resolvedRoot) {
         $msg = "vcpkg clone not found. Tried: -VcpkgRoot, `$env:VCPKG_ROOT, $(Join-Path (Split-Path -Parent $repoRoot) 'vcpkg').`n" +
-               "Clone it with: git clone https://github.com/Microsoft/vcpkg.git $(Join-Path (Split-Path -Parent $repoRoot) 'vcpkg')"
+               "Clone it and check out the revision in contrib\win32\openssh\vcpkg-commit.txt: git clone https://github.com/Microsoft/vcpkg.git $(Join-Path (Split-Path -Parent $repoRoot) 'vcpkg')"
         $result.Errors += $msg
         Write-Host "  ✗ $msg" -ForegroundColor Red
         $result.Message = 'vcpkg clone not found.'
@@ -207,6 +209,34 @@ try {
     }
     $result.VcpkgRoot = $resolvedRoot
     Write-Host "  ✓ vcpkg root: $resolvedRoot" -ForegroundColor Green
+
+    $vcpkgCommitPath = Join-Path $opensshDir 'vcpkg-commit.txt'
+    if (-not (Test-Path -LiteralPath $vcpkgCommitPath)) {
+        throw "Pinned vcpkg commit file not found: $vcpkgCommitPath"
+    }
+    $expectedVcpkgCommit = (Get-Content -LiteralPath $vcpkgCommitPath -Raw).Trim()
+    if ($expectedVcpkgCommit -notmatch '^[0-9a-f]{40}$') {
+        throw "Invalid pinned vcpkg commit in $vcpkgCommitPath"
+    }
+    $actualCommitOutput = & git -C $resolvedRoot rev-parse HEAD 2>&1
+    $gitExit = $LASTEXITCODE
+    if ($gitExit -ne 0) {
+        throw "Could not read the vcpkg checkout revision at $resolvedRoot`: $actualCommitOutput"
+    }
+    $actualVcpkgCommit = ($actualCommitOutput -join "`n").Trim()
+    if ($actualVcpkgCommit -ne $expectedVcpkgCommit) {
+        throw "vcpkg revision mismatch: expected $expectedVcpkgCommit, found $actualVcpkgCommit. Check out the pinned commit in $vcpkgCommitPath."
+    }
+    $trackedChanges = & git -C $resolvedRoot status --porcelain 2>&1
+    $gitExit = $LASTEXITCODE
+    if ($gitExit -ne 0) {
+        throw "Could not check the vcpkg worktree at $resolvedRoot`: $trackedChanges"
+    }
+    if (($trackedChanges -join "`n").Trim()) {
+        throw "The vcpkg checkout has tracked modifications; use a clean checkout at $expectedVcpkgCommit."
+    }
+    $result.PinnedVcpkgCommit = $actualVcpkgCommit
+    Write-Host "  ✓ pinned vcpkg commit: $actualVcpkgCommit" -ForegroundColor Green
 
     $vcpkgExe = Join-Path $resolvedRoot 'vcpkg.exe'
     $bootstrapScript = Join-Path $resolvedRoot 'bootstrap-vcpkg.bat'

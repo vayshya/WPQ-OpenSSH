@@ -23,10 +23,10 @@
 |AC-WIN-003, AC-WIN-004, AC-WIN-005, AC-REG-001
 |T-WIN-001
 
-|DEP-001, DEP-002, DEP-003, DEP-004, DEP-005
-|`vcpkg_overlay_ports/liboqs/vcpkg.json`; `portfile.cmake`; vcpkg triplets; `paths.targets`
+|DEP-001, DEP-002, DEP-003, DEP-004, DEP-005, DEP-006
+|`vcpkg-commit.txt`; `vcpkg_overlay_ports/liboqs/vcpkg.json`; `portfile.cmake`; vcpkg triplets; `paths.targets`
 |AC-BUILD-001, AC-BUILD-002
-|T-BUILD-001
+|T-DEP-001, T-BUILD-001
 
 |KEX-001
 |`myproposal.h`; `kex-names.c`; `kex.c`; `kexgen.c`

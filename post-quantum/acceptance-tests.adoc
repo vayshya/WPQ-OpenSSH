@@ -68,6 +68,17 @@ For the MAYO5 boundary test, pass a unique path such as `--output post-quantum/a
 
 == Test cases
 
+=== T-DEP-001 — Pinned Windows dependency install
+
+Purpose:: Prove that the local dependency installer uses the repository-pinned vcpkg source revision and produces the required Windows artifacts.
+Preconditions:: A clean vcpkg checkout at the revision in `contrib/win32/openssh/vcpkg-commit.txt`; required Visual Studio/MSVC and Clang components.
+Procedure::
+. Run `.\.github\tools\Install-VcpkgDependencies.ps1 -VcpkgRoot C:\Projects\vcpkg -Architecture x64`.
+. Record `PinnedVcpkgCommit`, installed triplets and OQS artifact paths from the returned result.
+Expected result:: The result reports the exact pinned commit, `x64-custom` is installed, and `oqs.dll` plus `oqs.lib` exist in the `x64-clang` installation.
+Maps to:: DEP-001, DEP-002, DEP-005, AC-BUILD-001.
+Status:: PASS on 2026-12-31; pinned vcpkg commit `d07e37a8b507a250a09696253b41e1a82df0240e`, `x64-custom` and `x64-clang` artifacts verified.
+
 === T-BUILD-001 — Native x64 Release build
 
 Purpose:: Prove the checked-in Windows build produces the x64 Release binaries.

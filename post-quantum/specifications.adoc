@@ -30,6 +30,7 @@ The helper module `contrib/win32/openssh/OpenSSHBuildHelper.psm1` selects Visual
 === Dependency chain
 
 * vcpkg manifest and overlay ports manage Windows dependencies.
+* The vcpkg source commit `d07e37a8b507a250a09696253b41e1a82df0240e` is locked in `contrib/win32/openssh/vcpkg-commit.txt`; local installation and Azure DevOps dependency/build jobs verify and check out that revision.
 * The liboqs overlay pins source commit `b1cbbb105ca2e1822ccbf8e981cd7a966ec23244`.
 * The overlay builds liboqs as a shared library, disables its OpenSSL backend and applies a compiler-frontend compatibility adjustment for Qruov's forced include.
 * The inspected options explicitly enable `OQS_ENABLE_KEM_ML_KEM`, `OQS_ENABLE_SIG_ML_DSA` and `OQS_ENABLE_SIG_QRUOV`; they disable BIKE, SDITH and SQISign. Other liboqs defaults must be read from the pinned revision and build output, not inferred from this short list.
@@ -148,9 +149,9 @@ The following observations characterize the Windows feature branch before the cu
 |Open; characterize the privilege/preflight behaviour before changing the test.
 
 |DEF-REPRO-001
-|The vcpkg manifest pins its baseline and direct dependency versions, and the liboqs overlay pins its source commit. The vcpkg checkout used by CI and the VS/MSVC, Windows SDK and Clang toolchains remain floating.
-|Manifest, overlay and CI configuration inspection.
-|Open; pin the remaining toolchain inputs and verify a clean build.
+|The original CI cloned the current vcpkg branch. The current configuration now pins the vcpkg source commit; the VS/MSVC, Windows SDK and Clang toolchains remain floating.
+|Manifest, overlay and CI configuration inspection. Pinned x64 dependency installation passed locally on 2026-12-31.
+|vcpkg revision pinned and install validated; toolchain lock and full clean-build verification remain open under DEP-006.
 
 |OBS-WARN-001
 |The successful direct build emitted 26 repeated MSVC C4715 warnings from `libcrux_internal.h`.
