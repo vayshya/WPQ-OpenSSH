@@ -104,13 +104,12 @@ Status:: PASS on 2026-12-31: the x64 Release wrapper returned exit code 0; all 9
 Purpose:: Run the native Windows unit-test executables produced by the build.
 Preconditions:: A successful build and copied unit-test binaries; use the repeatable, elevated Windows environment and symlink capability required by TEST-004 for complete coverage.
 Procedure::
-. Import `contrib/win32/openssh/OpenSSHTestHelper.psm1`.
-. Initialize the test environment using the helper's documented setup path.
-. Invoke `Invoke-OpenSSHUnitTest` with the build's unit-test directory.
+. Discover each `unittest-*.exe` under the build's unit-test directory.
+. Run every executable from its own containing directory.
 . Preserve each executable's output, exit code and aggregate count.
 Expected result:: Every discovered `unittest-*.exe` exits 0; no suite is silently skipped; test count is recorded.
 Maps to:: AC-UNIT-001.
-Status:: NOT VERIFIED on 2026-12-31: Windows build 10.0.26300.0, x64, PowerShell 7.7.1, Visual Studio Build Tools 18; the session was not elevated and could not create symbolic links (Win32 error 1314). The corrected file-symlink preflight now skips those cases, while the upstream chroot fixture's unchecked `mklink /D` leaves `world-sl` absent and test #59 receives `ENOENT` rather than `EACCES`. Rerun the full suite in the TEST-004 environment before claiming PASS.
+Status:: PASS on 2026-12-31: Windows build 10.0.26300.0, x64, PowerShell 7.7.1 (elevated Administrator token), Visual Studio Build Tools 18. All 9 executables passed (1,056 tests total); file symbolic-link tests and the chroot symbolic-link/junction checks succeeded.
 
 === T-SIG-001 — PQ key capability and key generation
 

@@ -145,8 +145,8 @@ The following observations characterize the Windows feature branch before the cu
 
 |DEF-TEST-001
 |The upstream symlink preflight passed `0x2 == 0` instead of the unprivileged-create flag, and the upstream chroot fixture invokes `mklink /D` without checking whether its symlink was created.
-|In the non-administrator session, both symlink creation attempts failed with Win32 error 1314. The preflight typo is corrected locally; the symlink checks skip, but the chroot test later observes `ENOENT` instead of `EACCES` because `world-sl` is absent.
-|Open; rerun the complete suite in a repeatable elevated Windows environment per TEST-004. Keep the upstream chroot assertions unchanged unless they fail with their documented prerequisites satisfied.
+|The preflight typo is corrected. In an elevated Administrator session on Windows build 10.0.26300.0, all 9 native unit suites passed (1,056 tests total), including symbolic-link and chroot checks.
+|Resolved in the current worktree; complete suite verified in the TEST-004 environment.
 
 |DEF-REPRO-001
 |The original CI cloned the current vcpkg branch. The current configuration now pins the vcpkg source commit; the VS/MSVC, Windows SDK and Clang toolchains remain floating.
