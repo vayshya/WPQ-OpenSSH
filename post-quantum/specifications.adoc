@@ -148,6 +148,11 @@ The following observations characterize the Windows feature branch before the cu
 |The preflight typo is corrected. In an elevated Administrator session on Windows build 10.0.26300.0, all 9 native unit suites passed (1,056 tests total), including symbolic-link and chroot checks.
 |Resolved in the current worktree; complete suite verified in the TEST-004 environment.
 
+|DEF-TEST-002
+|The upstream Bash regression harness does not pin or validate its Cygwin shell version. `Invoke-OpenSSHBashTests` selects the first `sh.exe` found in a list of common locations, or installs Cygwin through Chocolatey without specifying a version. Different machines, or machines with multiple installations, can therefore run the same tests with different Cygwin versions.
+|Source inspection of `OpenSSHTestHelper.psm1` (`Invoke-OpenSSHBashTests`) and `bash_tests_iterator.ps1` (`ShellPath`). No Cygwin version was captured for a Bash test run in this work.
+|Open; pin the supported Cygwin package/repository revision or fail fast on an unapproved version, and record the selected executable and version as required by TEST-004.
+
 |DEF-REPRO-001
 |The original CI cloned the current vcpkg branch. The current configuration now pins the vcpkg source commit; the VS/MSVC, Windows SDK and Clang toolchains remain floating.
 |Manifest, overlay and CI configuration inspection. Pinned x64 dependency installation passed locally on 2026-12-31.

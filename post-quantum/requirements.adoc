@@ -175,7 +175,7 @@ This document defines requirements for the current experimental Windows-native W
 
 |TEST-004
 |MUST
-|Windows tests SHALL run in a repeatable, isolated, versioned environment, recording the Windows image/build, architecture, elevation state and relevant tool versions. The upstream full test harness requires Administrator privileges; complete `unittest-win32compat` coverage requires symbolic-link creation privilege. Missing prerequisites SHALL block a full-suite PASS and SHALL be recorded as environment-blocked. Upstream basis: `.github/instructions/testing.instructions.md` and `.github/tools/Invoke-OpenSSHTests.ps1` at `upstream/latestw_all`.
+|Windows tests SHALL run in a repeatable, isolated, versioned environment, recording the Windows image/build, architecture, elevation state and relevant tool versions. Bash regression runs SHALL record the resolved shell executable path and exact Cygwin package/version (or WSL distribution/version); shell autodetection without version verification SHALL NOT count as a version-controlled test environment. The upstream full test harness requires Administrator privileges; complete `unittest-win32compat` coverage requires symbolic-link creation privilege. Missing prerequisites SHALL block a full-suite PASS and SHALL be recorded as environment-blocked. Upstream basis: `.github/instructions/testing.instructions.md` and `.github/tools/Invoke-OpenSSHTests.ps1` at `upstream/latestw_all`.
 
 |SEC-001
 |MUST
