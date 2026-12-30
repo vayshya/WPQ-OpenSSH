@@ -140,13 +140,13 @@ The following observations characterize the Windows feature branch before the cu
 
 |DEF-BUILD-001
 |The documented PowerShell build entry point stopped in `OpenSSHBuildHelper.psm1` while assigning `WindowsSDKVersion` across project property groups, before invoking MSBuild.
-|Observed locally. A direct x64 Release MSBuild invocation succeeded and produced 14/14 expected executables.
-|Open; wrapper path still needs correction and validation.
+|The XML update now selects existing property nodes. The x64 Release wrapper returned exit code 0; 9 unit-test executables and `oqs.dll` were present, and the DLL loaded successfully.
+|Resolved in the current worktree; wrapper and artifact checks passed.
 
 |DEF-TEST-001
-|Eight of nine native unit-test suites passed. `unittest-win32compat` failed in its symbolic-link case in a non-elevated session.
-|Observed locally. The failure occurred at symbolic-link creation; the environment was not elevated, so the test-harness precondition and implementation are not yet isolated.
-|Open; characterize the privilege/preflight behaviour before changing the test.
+|The upstream symlink preflight passed `0x2 == 0` instead of the unprivileged-create flag, and the upstream chroot fixture invokes `mklink /D` without checking whether its symlink was created.
+|In the non-administrator session, both symlink creation attempts failed with Win32 error 1314. The preflight typo is corrected locally; the symlink checks skip, but the chroot test later observes `ENOENT` instead of `EACCES` because `world-sl` is absent.
+|Open; rerun the complete suite in a repeatable elevated Windows environment per TEST-004. Keep the upstream chroot assertions unchanged unless they fail with their documented prerequisites satisfied.
 
 |DEF-REPRO-001
 |The original CI cloned the current vcpkg branch. The current configuration now pins the vcpkg source commit; the VS/MSVC, Windows SDK and Clang toolchains remain floating.

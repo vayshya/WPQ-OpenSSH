@@ -501,7 +501,7 @@ file_symlink_tests()
 	 */
 	DeleteFileW(L"admin_check");
 	if (CreateSymbolicLinkW(L"admin_check", L"admin_check", 0) == 0 &&
-		CreateSymbolicLinkW(L"admin_check", L"admin_check", 0x2 == 0)) {
+		CreateSymbolicLinkW(L"admin_check", L"admin_check", 0x2) == 0) {
 		return;
 	}
 	DeleteFileW(L"admin_check");

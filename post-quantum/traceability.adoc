@@ -73,7 +73,7 @@
 |AC-BUILD-002
 |T-BUILD-001
 
-|TEST-001, TEST-002, TEST-003, DOC-001
+|TEST-001, TEST-002, TEST-003, TEST-004, DOC-001
 |`post-quantum/requirements.adoc`; `post-quantum/acceptance-criteria.adoc`; `post-quantum/acceptance-tests.adoc`; this matrix
 |All applicable criteria
 |All test cases and evidence records

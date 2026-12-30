@@ -173,24 +173,17 @@ try {
     Write-Host "Command: Start-OpenSSHBuild -Configuration $Configuration -NativeHostArch $Architecture$(if($NoOpenSSL){' -NoOpenSSL'})$(if($OneCore){' -OneCore'})" -ForegroundColor Gray
 
     $buildResult = Start-OpenSSHBuild @buildParams
+    $buildExitCode = $LASTEXITCODE
+    if ($buildResult -is [int]) {
+        $buildExitCode = $buildResult
+    }
 
-    # Determine build success primarily via log markers, not exit code
-    $successByLog = $null
     $buildLogTime = $null
     if (Test-Path $logFile) {
         $buildLogTime = (Get-Item $logFile -ErrorAction SilentlyContinue).LastWriteTime
-        $logLines = Get-Content $logFile -ErrorAction SilentlyContinue
-        if ($logLines) {
-            $lastMarker = $null
-            foreach ($line in $logLines) {
-                if ($line -match '(?i)Build\s+(FAILED|Failed)') { $lastMarker = 'FAILED' }
-                elseif ($line -match '(?i)Build\s+(SUCCEEDED|Succeeded)') { $lastMarker = 'SUCCEEDED' }
-            }
-            if ($lastMarker) { $successByLog = ($lastMarker -eq 'SUCCEEDED') }
-        }
     }
 
-    $derivedSuccess = if ($successByLog -ne $null) { $successByLog } else { $buildResult -eq 0 }
+    $derivedSuccess = $buildExitCode -eq 0
 
     if ($derivedSuccess) {
         Write-Host "`n========================================" -ForegroundColor Green
@@ -200,7 +193,7 @@ try {
 
         $result = @{
             Success = $true
-            ExitCode = $buildResult
+            ExitCode = $buildExitCode
             LogFile = $logFile
             BuildPath = $buildPath
             BuildLogTimestamp = $buildLogTime
@@ -210,16 +203,16 @@ try {
         Write-Host "`n========================================" -ForegroundColor Red
         Write-Host "BUILD FAILED" -ForegroundColor Red
         Write-Host "========================================" -ForegroundColor Red
-        Write-Host "Exit code: $buildResult" -ForegroundColor Red
+        Write-Host "Exit code: $buildExitCode" -ForegroundColor Red
         Write-Host "Check log file: $logFile" -ForegroundColor Yellow
 
         $result = @{
             Success = $false
-            ExitCode = $buildResult
+            ExitCode = $buildExitCode
             LogFile = $logFile
             BuildPath = $buildPath
             BuildLogTimestamp = $buildLogTime
-            Message = "Build failed (determined from log markers or exit code). Check log file for details."
+            Message = "Build failed (exit code $buildExitCode). Check log file for details."
         }
     }
 

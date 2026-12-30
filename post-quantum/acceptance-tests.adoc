@@ -89,7 +89,7 @@ Procedure::
 
 [source,powershell]
 ----
-.\contrib\win32\openssh\OpenSSH-build.ps1 -NativeHostArch x64 -Configuration Release
+.\.github\tools\Start-OpenSSHBuild.ps1 -Configuration Release -Architecture x64
 ----
 
 . Capture the complete output and exit code.
@@ -97,12 +97,12 @@ Procedure::
 . Confirm the runtime liboqs DLL required by the build is present and loadable.
 Expected result:: Exit code 0; expected binaries and dependencies exist; no installed OpenSSH files or services are changed.
 Maps to:: AC-BUILD-001, AC-BUILD-002, AC-WIN-001, AC-WIN-002.
-Status:: NOT RUN for the current worktree revision.
+Status:: PASS on 2026-12-31: the x64 Release wrapper returned exit code 0; all 9 unit-test executables and `oqs.dll` were present, and `oqs.dll` loaded successfully.
 
 === T-UNIT-001 — Windows native unit suites
 
 Purpose:: Run the native Windows unit-test executables produced by the build.
-Preconditions:: A successful build and copied unit-test binaries.
+Preconditions:: A successful build and copied unit-test binaries; use the repeatable, elevated Windows environment and symlink capability required by TEST-004 for complete coverage.
 Procedure::
 . Import `contrib/win32/openssh/OpenSSHTestHelper.psm1`.
 . Initialize the test environment using the helper's documented setup path.
@@ -110,7 +110,7 @@ Procedure::
 . Preserve each executable's output, exit code and aggregate count.
 Expected result:: Every discovered `unittest-*.exe` exits 0; no suite is silently skipped; test count is recorded.
 Maps to:: AC-UNIT-001.
-Status:: NOT RUN for the current worktree revision; historical result is listed above.
+Status:: NOT VERIFIED on 2026-12-31: Windows build 10.0.26300.0, x64, PowerShell 7.7.1, Visual Studio Build Tools 18; the session was not elevated and could not create symbolic links (Win32 error 1314). The corrected file-symlink preflight now skips those cases, while the upstream chroot fixture's unchecked `mklink /D` leaves `world-sl` absent and test #59 receives `ENOENT` rather than `EACCES`. Rerun the full suite in the TEST-004 environment before claiming PASS.
 
 === T-SIG-001 — PQ key capability and key generation
 

@@ -173,6 +173,10 @@ This document defines requirements for the current experimental Windows-native W
 |MUST
 |Unexecuted or environment-blocked tests SHALL be marked NOT RUN, NOT VERIFIED or QUARANTINED; they SHALL NOT be reported as PASS.
 
+|TEST-004
+|MUST
+|Windows tests SHALL run in a repeatable, isolated, versioned environment, recording the Windows image/build, architecture, elevation state and relevant tool versions. The upstream full test harness requires Administrator privileges; complete `unittest-win32compat` coverage requires symbolic-link creation privilege. Missing prerequisites SHALL block a full-suite PASS and SHALL be recorded as environment-blocked. Upstream basis: `.github/instructions/testing.instructions.md` and `.github/tools/Invoke-OpenSSHTests.ps1` at `upstream/latestw_all`.
+
 |SEC-001
 |MUST
 |The product SHALL be labelled experimental until protocol, cryptographic, interoperability and security review requirements have been satisfied.

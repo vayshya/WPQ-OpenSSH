@@ -484,6 +484,26 @@ function Copy-OpenSSHUnitTests
     }
 }
 
+function Set-OpenSSHProjectProperty {
+    param(
+        [Parameter(Mandatory)]
+        [xml]$Project,
+        [Parameter(Mandatory)]
+        [string]$Name,
+        [Parameter(Mandatory)]
+        [AllowEmptyString()]
+        [string]$Value
+    )
+
+    $nodes = $Project.SelectNodes("//*[local-name()='$Name']")
+    if ($nodes.Count -eq 0) {
+        throw "Required project property '$Name' was not found."
+    }
+    foreach ($node in $nodes) {
+        $node.InnerText = $Value
+    }
+}
+
 function Start-OpenSSHBuild
 {
     [CmdletBinding(SupportsShouldProcess=$false)]
@@ -525,8 +545,8 @@ function Start-OpenSSHBuild
     if ($NoOpenSSL)
     {
         [XML]$xml = Get-Content $PathTargets
-        $xml.Project.PropertyGroup.UseOpenSSL = 'false'
-        $xml.Project.PropertyGroup.SSLLib = [string]::Empty
+        Set-OpenSSHProjectProperty -Project $xml -Name 'UseOpenSSL' -Value 'false'
+        Set-OpenSSHProjectProperty -Project $xml -Name 'SSLLib' -Value [string]::Empty
         $xml.Save($PathTargets)
         $f = Join-Path $PSScriptRoot config.h.vs
         (Get-Content $f).Replace('#define WITH_OPENSSL 1','') | Set-Content $f
@@ -536,7 +556,7 @@ function Start-OpenSSHBuild
     
     $win10SDKVer = Get-Windows10SDKVersion -NativeHostArch $NativeHostArch
     [XML]$xml = Get-Content $PathTargets
-    $xml.Project.PropertyGroup.WindowsSDKVersion = $win10SDKVer.ToString()
+    Set-OpenSSHProjectProperty -Project $xml -Name 'WindowsSDKVersion' -Value $win10SDKVer.ToString()
 
     if($NativeHostArch.ToLower().Startswith('arm'))
     {
@@ -560,9 +580,9 @@ function Start-OpenSSHBuild
     {
         $win10SDKVer = Get-Windows10SDKVersion -NativeHostArch $NativeHostArch
         [XML]$xml = Get-Content $PathTargets
-        $xml.Project.PropertyGroup.WindowsSDKVersion = $win10SDKVer
-        $xml.Project.PropertyGroup.AdditionalDependentLibs = 'onecore.lib;shlwapi.lib'
-        $xml.Project.PropertyGroup.MinimalCoreWin = 'true'
+        Set-OpenSSHProjectProperty -Project $xml -Name 'WindowsSDKVersion' -Value $win10SDKVer.ToString()
+        Set-OpenSSHProjectProperty -Project $xml -Name 'AdditionalDependentLibs' -Value 'onecore.lib;shlwapi.lib'
+        Set-OpenSSHProjectProperty -Project $xml -Name 'MinimalCoreWin' -Value 'true'
         $xml.Save($PathTargets)
     }
 
