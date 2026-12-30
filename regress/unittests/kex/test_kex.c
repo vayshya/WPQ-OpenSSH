@@ -19,6 +19,8 @@
 #include "ssherr.h"
 #include "ssh_api.h"
 #include "sshbuf.h"
+#include "kex.h"
+#include <oqs/oqs.h>
 #include "packet.h"
 #include "myproposal.h"
 #include "log.h"
@@ -257,9 +259,63 @@ do_kex(char *kex)
 	do_kex_with_key(kex, NULL, NULL, NULL, KEY_ED25519, 256);
 }
 
+static void
+test_oqs_x25519_kex_rejects_invalid_blob_lengths(void)
+{
+	OQS_KEM *kem = NULL;
+	struct kex kex;
+	struct sshbuf *client_short = NULL, *client_long = NULL;
+	struct sshbuf *server_short = NULL, *server_long = NULL;
+	struct sshbuf *server_blob = NULL, *shared_secret = NULL;
+	u_char *data = NULL;
+	size_t client_len, server_len, data_len;
+
+	memset(&kex, 0, sizeof(kex));
+	TEST_START("OQS X25519 hybrid KEX rejects invalid peer blob lengths");
+	ASSERT_PTR_NE((kem = OQS_KEM_new(OQS_KEM_alg_ml_kem_512)), NULL);
+	client_len = kem->length_public_key + CURVE25519_SIZE;
+	server_len = kem->length_ciphertext + CURVE25519_SIZE;
+	data_len = (client_len > server_len ? client_len : server_len) + 1;
+	ASSERT_PTR_NE((data = calloc(data_len, sizeof(*data))), NULL);
+	ASSERT_PTR_NE((client_short = sshbuf_new()), NULL);
+	ASSERT_PTR_NE((client_long = sshbuf_new()), NULL);
+	ASSERT_PTR_NE((server_short = sshbuf_new()), NULL);
+	ASSERT_PTR_NE((server_long = sshbuf_new()), NULL);
+
+	ASSERT_INT_EQ(sshbuf_put(client_short, data, client_len - 1), 0);
+	ASSERT_INT_EQ(sshbuf_put(client_long, data, client_len + 1), 0);
+	ASSERT_INT_EQ(sshbuf_put(server_short, data, server_len - 1), 0);
+	ASSERT_INT_EQ(sshbuf_put(server_long, data, server_len + 1), 0);
+
+	ASSERT_INT_EQ(kex_kem_ml_kem_512_x25519_enc(&kex, client_short,
+	    &server_blob, &shared_secret), SSH_ERR_INVALID_FORMAT);
+	ASSERT_PTR_EQ(server_blob, NULL);
+	ASSERT_PTR_EQ(shared_secret, NULL);
+	ASSERT_INT_EQ(kex_kem_ml_kem_512_x25519_enc(&kex, client_long,
+	    &server_blob, &shared_secret), SSH_ERR_INVALID_FORMAT);
+	ASSERT_PTR_EQ(server_blob, NULL);
+	ASSERT_PTR_EQ(shared_secret, NULL);
+
+	ASSERT_INT_EQ(kex_kem_ml_kem_512_x25519_dec(&kex, server_short,
+	    &shared_secret), SSH_ERR_INVALID_FORMAT);
+	ASSERT_PTR_EQ(shared_secret, NULL);
+	ASSERT_INT_EQ(kex_kem_ml_kem_512_x25519_dec(&kex, server_long,
+	    &shared_secret), SSH_ERR_INVALID_FORMAT);
+	ASSERT_PTR_EQ(shared_secret, NULL);
+
+	TEST_DONE();
+	free(data);
+	sshbuf_free(client_short);
+	sshbuf_free(client_long);
+	sshbuf_free(server_short);
+	sshbuf_free(server_long);
+	OQS_KEM_free(kem);
+}
+
 void
 kex_tests(void)
 {
+	test_oqs_x25519_kex_rejects_invalid_blob_lengths();
 	do_kex("curve25519-sha256");
 #ifdef WITH_OPENSSL
 	do_kex("ecdh-sha2-nistp256");

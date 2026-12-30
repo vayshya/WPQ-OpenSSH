@@ -153,6 +153,33 @@ Expected result:: Each enabled hybrid exchange completes; a no-common-algorithm 
 Maps to:: AC-KEX-002, AC-NEG-001.
 Status:: NOT RUN.
 
+=== T-KEX-003 — Reject noncanonical hybrid X25519 KEX payload lengths
+
+Purpose:: Characterize and enforce the peer-blob length contract at the OpenSSH-to-OQS hybrid KEX boundary.
+Preconditions:: Native Windows `unittest-kex.exe` built with the OQS integration.
+Scenarios::
+
+[cols="1,3,3"]
+|===
+|Given |When |Then
+
+|A client KEX blob one byte shorter or longer than the ML-KEM public-key plus X25519 public-key encoding
+|The server-side hybrid KEX callback processes the blob
+|It returns `SSH_ERR_INVALID_FORMAT`; no server blob or shared secret is produced.
+
+|A server KEX blob one byte shorter or longer than the ML-KEM ciphertext plus X25519 public-key encoding
+|The client-side hybrid KEX callback processes the blob
+|It returns `SSH_ERR_INVALID_FORMAT`; no shared secret is produced.
+
+|A valid ML-KEM-512/X25519 exchange
+|The existing complete KEX unit case runs
+|The peers still complete the exchange successfully.
+|===
+
+The malformed-length scenarios are callback-level negative tests; they do not substitute for T-KEX-002's end-to-end session test. The baseline defect is source-characterized only: malformed input was not executed before the guard was added.
+Maps to:: KEX-006, AC-KEX-002, AC-NEG-001.
+Status:: PASS on 2026-12-31; rebuilt `libssh` and `unittest-kex` in x64 Release, then ran 597 KEX unit tests.
+
 === T-AUTH-001 — PQ public-key user authentication
 
 Purpose:: Prove PQ signatures are used in a real SSH user-authentication exchange.

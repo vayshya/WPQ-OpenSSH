@@ -60,6 +60,10 @@ This document defines requirements for the current experimental Windows-native W
 |DEP-004
 |SHOULD
 |A clean, reproducible x64 Release build SHALL be possible from the documented repository state and declared prerequisites.
+
+|DEP-005
+|MUST
+|The build record and CI configuration SHALL pin the vcpkg executable/source revision and the Visual Studio, MSVC, Windows SDK and Clang toolchain versions used to produce release artifacts.
 |===
 
 === Post-quantum key exchange requirements
@@ -87,6 +91,10 @@ This document defines requirements for the current experimental Windows-native W
 |KEX-005
 |SHOULD
 |The implementation SHALL interoperate with a compatible external OpenSSH peer for each standardized or documented algorithm name and wire format that the project claims to support.
+
+|KEX-006
+|MUST
+|Each KEX implementation SHALL reject peer messages whose algorithm-specific payload length is not exact before passing peer-controlled bytes to a KEM or classical key-agreement operation. Rejection SHALL return a protocol format error and produce no output blob or shared secret.
 |===
 
 === Post-quantum signature and authentication requirements

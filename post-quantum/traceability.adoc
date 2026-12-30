@@ -23,7 +23,7 @@
 |AC-WIN-003, AC-WIN-004, AC-WIN-005, AC-REG-001
 |T-WIN-001
 
-|DEP-001, DEP-002, DEP-003, DEP-004
+|DEP-001, DEP-002, DEP-003, DEP-004, DEP-005
 |`vcpkg_overlay_ports/liboqs/vcpkg.json`; `portfile.cmake`; vcpkg triplets; `paths.targets`
 |AC-BUILD-001, AC-BUILD-002
 |T-BUILD-001
@@ -42,6 +42,11 @@
 |`kexoqsecdh.c`; `kexoqsx25519.c`
 |AC-KEX-002
 |T-KEX-002
+
+|KEX-006
+|`kexoqsx25519.c`; peer-blob validation in KEX callbacks
+|AC-KEX-002, AC-NEG-001
+|T-KEX-003
 
 |KEX-004, KEX-005
 |KEX proposal and negotiation paths; protocol algorithm registration

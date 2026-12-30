@@ -87,6 +87,12 @@ static int kex_kem_generic_with_x25519_enc(OQS_KEM *kem, struct kex *kex,
   *server_blobp = NULL;
   *shared_secretp = NULL;
 
+  if (client_blob == NULL ||
+      sshbuf_len(client_blob) != kem->length_public_key + CURVE25519_SIZE) {
+    r = SSH_ERR_INVALID_FORMAT;
+    goto out;
+  }
+
   /* get a pointer to the client PQC public key */
   client_pub = sshbuf_ptr(client_blob);
 
@@ -166,6 +172,12 @@ static int kex_kem_generic_with_x25519_dec(OQS_KEM *kem, struct kex *kex,
   int r = SSH_ERR_INTERNAL_ERROR;
 
   *shared_secretp = NULL;
+
+  if (server_blob == NULL ||
+      sshbuf_len(server_blob) != kem->length_ciphertext + CURVE25519_SIZE) {
+    r = SSH_ERR_INVALID_FORMAT;
+    goto out;
+  }
 
   /* get a pointer to the server PQC ciphertext */
   public_key = sshbuf_ptr(server_blob);

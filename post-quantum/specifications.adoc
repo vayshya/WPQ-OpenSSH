@@ -124,6 +124,42 @@ All tests must use the binaries built in the project output tree, with an explic
 
 The project history records a successful Release build, nine unit-test suites with 1,055 tests, and several key-generation smoke tests. Those results are historical and are not automatically evidence for the present worktree after the last source edits. Full KEX, user authentication and interoperability remain separate unverified acceptance gates.
 
+== Baseline characterization and known defects
+
+The following observations characterize the Windows feature branch before the current validation changes. The source baseline is `wpq/oqs-integration` at `6e5907a0e`, based on PowerShell `latestw_all` at `588d479731d60973ff1a5a4e6b2b18b55667c188`. Runtime results below apply only to the recorded local Windows x64 Release environment.
+
+[cols="1,3,3,2"]
+|===
+|ID |Characterized behaviour |Evidence and limitation |Disposition
+
+|DEF-KEX-001
+|The generic X25519 hybrid KEX callbacks did not explicitly require an exact-length peer blob before using its contents as a KEM key/ciphertext and X25519 value.
+|Source inspection only. Malformed peer input was not executed against the baseline because the unchecked input reaches cryptographic operations.
+|Exact-length rejection is present in the current worktree; T-KEX-003 passed. No pre-fix malformed-input runtime result is claimed.
+
+|DEF-BUILD-001
+|The documented PowerShell build entry point stopped in `OpenSSHBuildHelper.psm1` while assigning `WindowsSDKVersion` across project property groups, before invoking MSBuild.
+|Observed locally. A direct x64 Release MSBuild invocation succeeded and produced 14/14 expected executables.
+|Open; wrapper path still needs correction and validation.
+
+|DEF-TEST-001
+|Eight of nine native unit-test suites passed. `unittest-win32compat` failed in its symbolic-link case in a non-elevated session.
+|Observed locally. The failure occurred at symbolic-link creation; the environment was not elevated, so the test-harness precondition and implementation are not yet isolated.
+|Open; characterize the privilege/preflight behaviour before changing the test.
+
+|DEF-REPRO-001
+|The vcpkg manifest pins its baseline and direct dependency versions, and the liboqs overlay pins its source commit. The vcpkg checkout used by CI and the VS/MSVC, Windows SDK and Clang toolchains remain floating.
+|Manifest, overlay and CI configuration inspection.
+|Open; pin the remaining toolchain inputs and verify a clean build.
+
+|OBS-WARN-001
+|The successful direct build emitted 26 repeated MSVC C4715 warnings from `libcrux_internal.h`.
+|Observed in the local x64 Release build; no compile or link errors occurred.
+|Characterized warning; disposition pending upstream/code-owner review.
+|===
+
+The KEX regression test was run only after the length guard was present. An initial incremental build used a stale `libssh.lib`; that result was discarded, both `libssh` and `unittest-kex` were then explicitly rebuilt, and the final run passed 597 KEX unit tests. No pre-fix malformed-input runtime result is claimed.
+
 == OQS DLL runtime contract
 
 === Dependency and caller-stack boundary
