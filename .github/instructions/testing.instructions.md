@@ -182,7 +182,7 @@ The WSMan and port-forwarding Pester tests may fail on VMs where these Windows f
 The E2E tests require **Pester version < 5**. The helper module will attempt to install Pester 3.4.6 via chocolatey if a compatible version is not found.
 
 **Cygwin required for bash tests:**
-`Invoke-OpenSSHBashTests` auto-detects `sh.exe` at `%SystemDrive%\cygwin64\bin\sh.exe`, `%SystemDrive%\cygwin\bin\sh.exe`, or `%SystemDrive%\tools\cygwin\bin\sh.exe`. If none is found it installs Cygwin via chocolatey. Provide `-BashShellPath` to the MCP tool to override.
+`Invoke-OpenSSHBashTests` auto-detects `sh.exe` at `%SystemDrive%\Programs\cygwin\bin\sh.exe`, `%SystemDrive%\cygwin64\bin\sh.exe`, `%SystemDrive%\cygwin\bin\sh.exe`, or `%SystemDrive%\tools\cygwin\bin\sh.exe`. If none is found it installs Cygwin via chocolatey. Provide `-BashShellPath` to the MCP tool to override.
 
 ## Manual Testing Procedures (For Troubleshooting Only)
 

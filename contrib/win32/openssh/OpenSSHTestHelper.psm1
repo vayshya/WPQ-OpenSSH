@@ -708,7 +708,9 @@ function Invoke-OpenSSHBashTests
 {
     [string]$bashPath = [string]::Empty
     # Check for cygwin
-    if (Test-Path $env:SystemDrive\cygwin\bin\sh.exe) {
+    if (Test-Path $env:SystemDrive\Programs\cygwin\bin\sh.exe) {
+        $bashPath = "$env:SystemDrive\Programs\cygwin\bin\sh.exe"
+    } elseif (Test-Path $env:SystemDrive\cygwin\bin\sh.exe) {
         $bashPath = "$env:SystemDrive\cygwin\bin\sh.exe"
     } elseif (Test-Path $env:SystemDrive\cygwin64\bin\sh.exe) {
         $bashPath = "$env:SystemDrive\cygwin64\bin\sh.exe"
