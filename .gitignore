@@ -324,3 +324,6 @@ contrib/win32/openssh/LibreSSLSDK/
 /post-quantum/results/
 /post-quantum/experiments/results/
 /post-quantum/source-tests/results/
+
+# mise wrapper's project-local installs and cache
+/.mise/
