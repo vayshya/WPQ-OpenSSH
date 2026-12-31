@@ -1,0 +1,59 @@
+= Post-Quantum Feature Issue Register
+:toc:
+:sectnums:
+
+== Purpose and status
+
+This register tracks unresolved issues specific to the post-quantum feature. Requirements remain normative in `requirements.adoc`; acceptance procedures and execution evidence remain in `acceptance-tests.adoc`. An issue is closed only when its required evidence is recorded for the tested revision.
+
+Statuses describe the current working tree and recorded evidence as of 2026-12-31:
+
+* **OPEN / NOT RUN** - the required test or review has not been completed.
+* **OPEN / NOT IMPLEMENTED** - the required test harness or capability does not exist yet.
+* **MITIGATED** - the product configuration meets its current acceptance gate, while a lower-level limitation remains.
+* **CLOSED** - the acceptance condition has passed and its evidence is recorded.
+
+== Open issues
+
+[cols="1,1,3,3"]
+|===
+|ID |Status |Issue |Exit condition
+
+|PQ-ISSUE-001
+|OPEN / NOT RUN
+|End-to-end client/server testing for pure-PQ and hybrid KEX, PQ user authentication, invalid authentication and external-peer interoperability is not recorded. Key generation and unit tests do not establish these behaviors.
+|Run and record the applicable `T-KEX-001`, `T-KEX-002`, `T-AUTH-001`, `T-AUTH-002` and `T-INTEROP-001` cases with exact binaries, algorithms, peer versions and logs. See `acceptance-tests.adoc`.
+
+|PQ-ISSUE-002
+|OPEN / NOT IMPLEMENTED
+|The focused L2 public liboqs API and L3 OpenSSH adapter harnesses are not implemented. The current L1 source test and L4 DLL acceptance do not replace them.
+|Implement and execute `T-OQS-API-001` and `T-OQS-ADAPTER-001` against the pinned liboqs revision, recording their independent boundaries and evidence.
+
+|PQ-ISSUE-003
+|OPEN / NOT IMPLEMENTED
+|The complete product-enabled OQS algorithm matrix is not tested. Current stack-boundary coverage is limited to `mayo5` and `ecdsa_nistp521_mayo5`.
+|Inventory algorithms from the built binaries and pinned liboqs configuration; exercise each applicable signature or KEM operation at the product caller stack reserve and record the complete matrix under `T-OQS-DLL-MATRIX-001`.
+
+|PQ-ISSUE-004
+|OPEN / NOT IMPLEMENTED
+|There is no deterministic allocation-failure injection harness to verify OQS workspace error unwinding and secret-buffer cleanup.
+|Implement and execute `T-OQS-DLL-ALLOC-001` with failures injected at each relevant allocation point; verify controlled errors, resource release and secret cleanup.
+
+|PQ-ISSUE-005
+|OPEN
+|The documentation has conflicting acceptance summaries: `acceptance-tests.adoc` records the canonical MAYO5 stack-boundary test as PASS, while `test-decomposition.adoc` still calls the 1 MiB expected-negative result a product acceptance FAIL. The test-level model also says “exactly four” levels in one place while `specifications.adoc` defines an L5 protocol/authentication level.
+|Reconcile the status language and level model across the acceptance, decomposition, requirements and traceability documents. Preserve the distinction between an expected 1 MiB boundary failure and the shipped-product 8 MiB acceptance result.
+
+|PQ-ISSUE-006
+|OPEN / NOT RUN
+|The feature remains experimental; the recorded evidence does not establish a complete protocol, interoperability or independent security review.
+|Complete the applicable protocol and interoperability tests and record the security review and unresolved-risk disposition before changing the experimental status.
+|===
+
+== Mitigated product constraint
+
+The 1 MiB MAYO5 signing stack overflow is an expected negative control in `T-OQS-DLL-STACK-001`, not a passing product configuration. The shipped x64 Release build uses an 8 MiB caller stack reserve, and the recorded MAYO5 variants pass the full keygen/sign/verify sequence at that reserve. The stack-reserve gate is therefore **MITIGATED / PASS**; it does not close `PQ-ISSUE-003` or establish support for the complete enabled algorithm matrix.
+
+== Update rule
+
+When an issue changes, update this register together with the corresponding acceptance result and traceability entry. Keep historical evidence distinguishable from results for the current source revision; do not infer a PASS from source presence, a successful build or an unexecuted test.

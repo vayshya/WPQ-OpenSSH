@@ -56,6 +56,7 @@ requirements -> specifications -> acceptance criteria -> acceptance tests -> evi
 * xref:api-tests/README.adoc[L2 API tests] - public liboqs API test registry and planned harness contract.
 * xref:integration-tests/README.adoc[L3 integration tests] - OpenSSH OQS adapter test registry and planned harness contract.
 * xref:acceptance-tests.adoc[L4 acceptance tests] - product-boundary procedures, current evidence state and gaps.
+* xref:issues.adoc[Feature issue register] - detailed unresolved implementation, verification and documentation issues for the PQ feature.
 * xref:run-tests.ps1[Aggregate test runner] - executes the available L1 and L4 suites and reports missing L2/L3 harnesses as NOT_IMPLEMENTED.
 * xref:traceability.adoc[Traceability] - requirement-to-code-to-test mapping.
 * xref:test-decomposition.adoc[Test decomposition and traceability] - the four-level L1 -> L2 -> L3 -> L4 verification hierarchy and supporting evidence relationships.

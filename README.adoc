@@ -48,6 +48,39 @@ The following directories contain Windows-specific source code and tests that ar
 
 The PQ feature is located in the `post-quantum/` directory.
 
+== Feature-oriented development
+
+The commonly used name for organizing implementation around features or use cases, rather than only technical layers, is https://www.jimmybogard.com/vertical-slice-architecture/[**Vertical Slice Architecture (VSA)**]. **Feature-based organization** is the broader term. This repository uses a VSA-inspired approach for feature planning, documentation and verification; it does not require moving inherited OpenSSH files into new feature folders.
+
+The Windows platform fork must remain close to its upstream source layout to preserve mergeability. A feature can therefore span existing protocol files, Windows project/build wiring, dependencies and test infrastructure while its feature-specific requirements, evidence and issue tracking stay grouped together.
+
+For each significant feature, keep the full change path traceable:
+
+. Define scope and testable requirements.
+. Record source provenance and map the implementation across the existing platform boundaries.
+. Wire required dependencies and Windows build projects.
+. Define and run tests at the appropriate boundaries; do not treat lower-level results as proof of product or protocol behavior.
+. Record exact revisions, commands, results and evidence, then update the traceability and open-issue records.
+
+The current feature map and project-wide open work are:
+
+[cols="1,3,2"]
+|===
+|Feature slice |Current scope and status |Detailed record
+
+|Windows OpenSSH platform
+|Maintain the PowerShell `latestw_all` source baseline and its Windows build, packaging and regression-test behavior.
+|`post-quantum/source-provenance.adoc`; `.github/instructions/repository-overview.instructions.md`
+
+|Post-quantum SSH
+|Experimental feature integrated across protocol code, Windows build wiring and liboqs. The MAYO5 stack-reserve gate passes at the shipped 8 MiB configuration; full KEX, authentication, interoperability and algorithm-matrix evidence remain open.
+|`post-quantum/issues.adoc`
+
+|Build and test reproducibility
+|The vcpkg source revision is pinned. Cygwin shell pinning, toolchain-version pinning, a full Bash regression run and clean-build evidence remain outstanding on the branch.
+|`post-quantum/requirements.adoc`; `post-quantum/specifications.adoc`
+|===
+
 == README source provenance and synchronization
 
 Project-authored documentation is maintained separately from verbatim upstream README snapshots.
