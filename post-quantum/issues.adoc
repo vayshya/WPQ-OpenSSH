@@ -48,6 +48,11 @@ Statuses describe the current working tree and recorded evidence as of 2026-12-3
 |OPEN / NOT RUN
 |The feature remains experimental; the recorded evidence does not establish a complete protocol, interoperability or independent security review.
 |Complete the applicable protocol and interoperability tests and record the security review and unresolved-risk disposition before changing the experimental status.
+
+|PQ-ISSUE-007
+|OPEN / NOT RUN
+|The CI build on `wpq/oqs-integration` fails at the `Build OpenSSH` step with `ssh-keygen.c:72: fatal error: oqs/oqs.h: No such file or directory`. Merge commit `c06eb0cf6` dropped the liboqs handling from `configure.ac` (no `--with-liboqs-dir`, no `oqs/kem.h` or `oqs/sig.h` checks) and the PQ objects (`ssh-oqs.o`, `oqs-utils.o`, `kexoqs.o`, `kexoqsecdh.o`, `kexoqsx25519.o`) from `LIBSSH_OBJS` in `Makefile.in`, while `ssh-keygen.c`, `sshd.c` and `kex.c` still require them unconditionally. Even after restoring the include path, linking will fail on the missing PQ objects. Every recent `CI Checks` run on this branch fails; the last successful run predates the merge and does not contain the integration.
+|Restore the liboqs configure section and the PQ object list from the pre-merge OQS branch (`4c308effc`); rebuild, run the documented tests, and record a green `CI Checks` run on `wpq/oqs-integration` as evidence.
 |===
 
 == Mitigated product constraint
