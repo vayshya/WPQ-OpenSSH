@@ -42,8 +42,8 @@
     Only applies when TestSuite includes 'Bash'.
 
 .PARAMETER BashShellPath
-    Path to sh.exe (Cygwin or WSL). Auto-detected from common Cygwin locations
-    if not specified. Example: C:\cygwin64\bin\sh.exe
+    Path to sh.exe (Cygwin or WSL) for single-test mode. Use the shell installed
+    by Install-CygwinEnvironment.ps1 unless you intentionally want another shell.
 
 .PARAMETER NoCleanup
     Skip Clear-OpenSSHTestEnvironment at the end. Useful for debugging failures.
@@ -260,7 +260,7 @@ try {
                     -TestFilePath   $BashTestFilePath `
                     *>&1 | Tee-Object -Variable bashCapture
             } else {
-                # Full bash suite via helper (helper handles Cygwin install/detection).
+                # Full bash suite via helper (helper uses the pinned per-user Cygwin environment).
                 Write-Host "  Running full bash test suite..."
                 $bashOutput = Invoke-OpenSSHBashTests *>&1 | Tee-Object -Variable bashCapture
             }

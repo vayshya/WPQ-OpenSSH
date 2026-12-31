@@ -706,32 +706,35 @@ function Invoke-OpenSSHE2ETest
 #>
 function Invoke-OpenSSHBashTests
 {
-    [string]$bashPath = [string]::Empty
-    # Check for cygwin
-    if (Test-Path $env:SystemDrive\Programs\cygwin\bin\sh.exe) {
-        $bashPath = "$env:SystemDrive\Programs\cygwin\bin\sh.exe"
-    } elseif (Test-Path $env:SystemDrive\cygwin\bin\sh.exe) {
-        $bashPath = "$env:SystemDrive\cygwin\bin\sh.exe"
-    } elseif (Test-Path $env:SystemDrive\cygwin64\bin\sh.exe) {
-        $bashPath = "$env:SystemDrive\cygwin64\bin\sh.exe"
-    } elseif (Test-Path $env:SystemDrive\tools\cygwin\bin\sh.exe) {
-        $bashPath = "$env:SystemDrive\tools\cygwin\bin\sh.exe"
-    } else {
-        # Install cygwin
-        Write-Host "Installing cygwin using chocolatey to $env:SystemDrive\cygwin folder"
-        choco install cygwin -y --params "/InstallDir:$env:SystemDrive\cygwin\ /NoStartMenu"
-
-        if (Test-Path $env:SystemDrive\cygwin\bin\sh.exe) {
-            $bashPath = "$env:SystemDrive\cygwin\bin\sh.exe"
-        } else {
-            Write-Error "Failed to install cygwin to $env:SystemDrive\cygwin folder" -ErrorAction Stop
-            return
-        }
+    $lockPath = Join-Path $PSScriptRoot 'cygwin.lock.json'
+    if (-not (Test-Path -LiteralPath $lockPath -PathType Leaf)) {
+        throw "Pinned Cygwin lock file is missing: $lockPath"
+    }
+    if ([string]::IsNullOrWhiteSpace($env:LOCALAPPDATA)) {
+        throw 'LOCALAPPDATA is not set; cannot find the per-user Cygwin environment.'
+    }
+    $lockHash = (Get-FileHash -LiteralPath $lockPath -Algorithm SHA256).Hash.ToLowerInvariant()
+    $environmentRoot = Join-Path $env:LOCALAPPDATA "WPQ-OpenSSH\cygwin\$lockHash\root"
+    $environmentBin = Join-Path $environmentRoot 'bin'
+    $bashPath = Join-Path $environmentBin 'sh.exe'
+    if (-not (Test-Path -LiteralPath $bashPath -PathType Leaf)) {
+        $installerPath = Join-Path $PSScriptRoot 'Install-CygwinEnvironment.ps1'
+        throw "Pinned Cygwin environment is missing at '$bashPath'. Run: pwsh -File `"$installerPath`""
+    }
+    if (-not (Test-Path -LiteralPath (Join-Path $environmentBin 'gawk.exe') -PathType Leaf)) {
+        throw "Pinned Cygwin gawk executable is missing from $environmentBin"
     }
 
     $bashTestDirectory = Join-Path $repositoryRoot.FullName -ChildPath "regress"
 
-    & "$PSScriptRoot\bash_tests_iterator.ps1" -OpenSSHBinPath $Script:OpenSSHBinPath -BashTestsPath $bashTestDirectory -ShellPath $bashPath -ArtifactsDirectoryPath $bashTestDirectory
+    $originalPath = $env:Path
+    try {
+        $env:Path = "$environmentBin;$originalPath"
+        & "$PSScriptRoot\bash_tests_iterator.ps1" -OpenSSHBinPath $Script:OpenSSHBinPath -BashTestsPath $bashTestDirectory -ShellPath $bashPath -ArtifactsDirectoryPath $bashTestDirectory
+    }
+    finally {
+        $env:Path = $originalPath
+    }
 }
 
 <#

@@ -69,6 +69,20 @@ try
 	# set the default shell
 	$registryPath = "HKLM:\Software\OpenSSH"
 	$dfltShell = "DefaultShell"
+	# BEGIN WPQ-OPENSSH PATCH: Windows POSIX-shell command option fix
+	# Date: 2026-12-19
+	# Preserve the configured option before switching to Cygwin/WSL.
+	$dfltShellCommandOption = "DefaultShellCommandOption"
+	$registryKey = Get-Item -Path $registryPath -ErrorAction Stop
+	$user_default_shell_command_option_exists = $registryKey.GetValueNames() -contains $dfltShellCommandOption
+	if ($user_default_shell_command_option_exists) {
+		$user_default_shell_command_option = $registryKey.GetValue($dfltShellCommandOption)
+	}
+	if ([System.IO.Path]::GetFileName($ShellPath) -match '^(?i:sh|bash)\.exe$') {
+		Set-ItemProperty -Path $registryPath -Name $dfltShellCommandOption -Value "-c" -Force
+		Write-Output "Set DefaultShellCommandOption to -c for POSIX shell $ShellPath"
+	}
+	# END WPQ-OPENSSH PATCH
 	# Fetch the user configured default shell.
 	$out = (Get-ItemProperty -Path $registryPath -Name $dfltShell -ErrorAction SilentlyContinue)
 	if ($out) {
@@ -298,6 +312,21 @@ finally
 			Remove-ItemProperty -Path $registryPath -Name $dfltShell -ErrorAction SilentlyContinue
 		}
 	}
+
+	# BEGIN WPQ-OPENSSH PATCH: restore Windows default-shell registry settings
+	# Date: 2026-12-19
+	# Restore these values regardless of -SkipCleanup.
+	if ($user_default_shell) {
+		Set-ItemProperty -Path $registryPath -Name $dfltShell -Value $user_default_shell -Force
+	} else {
+		Remove-ItemProperty -Path $registryPath -Name $dfltShell -ErrorAction SilentlyContinue
+	}
+	if ($user_default_shell_command_option_exists) {
+		Set-ItemProperty -Path $registryPath -Name $dfltShellCommandOption -Value $user_default_shell_command_option -Force
+	} else {
+		Remove-ItemProperty -Path $registryPath -Name $dfltShellCommandOption -ErrorAction SilentlyContinue
+	}
+	# END WPQ-OPENSSH PATCH
 
 	Push-location $user_pwd
 }

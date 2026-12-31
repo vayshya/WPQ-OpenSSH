@@ -113,7 +113,7 @@ Use the Invoke-OpenSSHTests MCP tool:
   - `Architecture` (optional): "x64", "x86", "ARM", "ARM64" (default: "x64")
   - `TestSuite` (optional): "All", "Unit", "Bash", "E2E" — one or more values (default: "All")
   - `BashTestFilePath` (optional): Absolute path to a single `.sh` test file for targeted bash testing (e.g., `C:\repos\openssh-portable\regress\banner.sh`)
-  - `BashShellPath` (optional): Path to `sh.exe` — auto-detected from common Cygwin locations if omitted
+  - `BashShellPath` (optional): Path to `sh.exe` for single-test mode (required with `BashTestFilePath`); the full suite uses the pinned per-user environment
   - `NoCleanup` (optional): Skip `Clear-OpenSSHTestEnvironment` after the run (default: false)
   - `SkipSetup` (optional): Skip `Set-OpenSSHTestEnvironment` when environment is already configured (default: false)
 
@@ -160,10 +160,12 @@ Clear-OpenSSHTestEnvironment
 Use `bash_tests_iterator.ps1` to run one bash test file in isolation:
 
 ```pwsh
+$lockHash = (Get-FileHash .\contrib\win32\openssh\cygwin.lock.json -Algorithm SHA256).Hash.ToLowerInvariant()
+$shellPath = Join-Path $env:LOCALAPPDATA "WPQ-OpenSSH\cygwin\$lockHash\root\bin\sh.exe"
 .\contrib\win32\openssh\bash_tests_iterator.ps1 `
     -OpenSSHBinPath "C:\repos\openssh-portable\bin\x64\Release" `
     -BashTestsPath  "C:\repos\openssh-portable\regress" `
-    -ShellPath      "C:\cygwin64\bin\sh.exe" `
+    -ShellPath      $shellPath `
     -TestFilePath   "C:\repos\openssh-portable\regress\banner.sh"
 ```
 
@@ -182,7 +184,7 @@ The WSMan and port-forwarding Pester tests may fail on VMs where these Windows f
 The E2E tests require **Pester version < 5**. The helper module will attempt to install Pester 3.4.6 via chocolatey if a compatible version is not found.
 
 **Cygwin required for bash tests:**
-`Invoke-OpenSSHBashTests` auto-detects `sh.exe` at `%SystemDrive%\Programs\cygwin\bin\sh.exe`, `%SystemDrive%\cygwin64\bin\sh.exe`, `%SystemDrive%\cygwin\bin\sh.exe`, or `%SystemDrive%\tools\cygwin\bin\sh.exe`. If none is found it installs Cygwin via chocolatey. Provide `-BashShellPath` to the MCP tool to override.
+Run `pwsh -File .\contrib\win32\openssh\Install-CygwinEnvironment.ps1` once from a **non-elevated** PowerShell session to install the versions pinned in `contrib\win32\openssh\cygwin.lock.json` under `%LOCALAPPDATA%`. `Invoke-OpenSSHBashTests` uses only that environment; it does not search system-wide Cygwin installations or install packages through Chocolatey. For a single test, pass that environment's `sh.exe` path with `-BashShellPath`.
 
 ## Manual Testing Procedures (For Troubleshooting Only)
 

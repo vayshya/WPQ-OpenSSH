@@ -351,11 +351,7 @@ function Invoke-OpenSSHBashTestsOnly
     Write-Verbose -Verbose -Message "Running Bash-only OpenSSH test flow..."
     Set-OpenSSHTestEnvironment -Confirm:$false
 
-    $cygwinInstalled = Ensure-CygWinInstalled -FailureMessage "All bash tests failed because CygWin install failed"
-    if (-not $cygwinInstalled)
-    {
-        $AllTestsPassed = $false
-    }
+    & (Join-Path $PSScriptRoot '..\Install-CygwinEnvironment.ps1')
 
     if ($AllTestsPassed)
     {
