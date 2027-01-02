@@ -53,11 +53,11 @@ for mode in scp sftp ; do
 			scpopts=(-s -D ${SFTPSERVER})
 		fi
 	else
-		scpopts="-F${OBJ}/ssh_proxy -S ${SSH} -q"
+		scpopts=(-F${OBJ}/ssh_proxy -S "${SSH}" -q)
 		if test $mode = scp ; then
-			scpopts="$scpopts -O"
+			scpopts+=(-O)
 		else
-			scpopts="-s -D ${SFTPSERVER}"
+			scpopts=(-s -D "${SFTPSERVER}")
 		fi
 	fi
 

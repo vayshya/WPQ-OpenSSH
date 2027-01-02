@@ -36,9 +36,9 @@ for mode in scp sftp ; do
 		fi
 	else
 		if test $mode = scp ; then
-			scpopts="-O -q -S ${OBJ}/scp-ssh-wrapper.scp"
+			scpopts=(-O -q -S "${OBJ}/scp-ssh-wrapper.scp")
 		else
-			scpopts="-s -D ${SFTPSERVER}"
+			scpopts=(-s -D "${SFTPSERVER}")
 		fi
 	fi
 

@@ -1,4 +1,7 @@
 #!/bin/sh
+if test "x$SCPTESTMODE" = "xcapture_argv"; then
+    printf '<%s>\n' "$@" > "$SCPTEST_ARGV_LOG"
+fi
 #       $OpenBSD: scp-ssh-wrapper.sh,v 1.4 2019/07/19 03:45:44 djm Exp $
 #       Placed in the Public Domain.
 

@@ -453,22 +453,6 @@ assert_string(const char *file, int line, const char *a1, const char *a2,
 	test_die();
 }
 
-static char *
-tohex(const void *_s, size_t l)
-{
-	u_int8_t *s = (u_int8_t *)_s;
-	size_t i, j;
-	const char *hex = "0123456789abcdef";
-	char *r = malloc((l * 2) + 1);
-
-	assert(r != NULL);
-	for (i = j = 0; i < l; i++) {
-		r[j++] = hex[(s[i] >> 4) & 0xf]; // CodeQL [SM02311]: tests rely on assert for NULL checks
-		r[j++] = hex[s[i] & 0xf];
-	}
-	r[j] = '\0'; // CodeQL [SM02311]: tests rely on assert for NULL checks
-	return r;
-}
 
 void
 assert_mem(const char *file, int line, const char *a1, const char *a2,

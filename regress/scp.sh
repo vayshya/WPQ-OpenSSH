@@ -57,9 +57,9 @@ for mode in scp sftp ; do
 		fi
 	else
 		if test $mode = scp ; then
-			scpopts="-O -q -S ${OBJ}/scp-ssh-wrapper.scp"
+			scpopts=(-O -q -S "${OBJ}/scp-ssh-wrapper.scp")
 		else
-			scpopts="-qs -D ${SFTPSERVER}"
+			scpopts=(-qs -D "${SFTPSERVER}")
 		fi
 	fi
 
@@ -177,10 +177,13 @@ for mode in scp sftp ; do
 		verbose "$tag: input args & printf check"
 		scpclean
 		cp ${DATA} ${COPY}
-		$SCP "${scpopts[@]}" -vvv -o '"%h %p"' ${COPY} somehost:${DIR} 2>&1 | tee scp_printf_test.txt
-		# relies on debug log statement, specifically from "debug3: spawning..." 
-		[[ " $( cat "scp_printf_test.txt" ) " =~ "%h %p" ]] || fail "input args & printf check failed"
-		rm -f scp_printf_test.txt
+		SCPTESTMODE=capture_argv
+		SCPTEST_ARGV_LOG=${OBJ}/scp_printf_test.argv
+		export SCPTESTMODE SCPTEST_ARGV_LOG
+		$SCP "${scpopts[@]}" -vvv -o '"%h %p"' ${COPY} somehost:${DIR} 2>&1 >/dev/null || fail "input args & printf command failed"
+		unset SCPTESTMODE SCPTEST_ARGV_LOG
+		grep -F -x '<"%h %p">' ${OBJ}/scp_printf_test.argv >/dev/null || fail "input args & printf check failed"
+		rm -f ${OBJ}/scp_printf_test.argv
 	fi
 
 	if [ ! -z "$SUDO" ]; then
